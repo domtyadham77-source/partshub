@@ -12,7 +12,7 @@ In the Cloudflare dashboard:
 2. Open **Settings → Variables and Secrets**.
 3. Add `ADMIN_EMAIL` as a plain-text variable with value `domtyadham7@gmail.com`.
 4. Add `ADMIN_PASSWORD` as an encrypted **Secret**. This is the password you type into the administrator sign-in form; do not put it in GitHub or source files.
-5. Add `ADMIN_ACCESS_PATH` as an encrypted **Secret** or protected variable. Set it to a private URL path such as `my-private-control-path` (without the domain; a leading `/` is optional). You will open `https://your-project.pages.dev/my-private-control-path` to reach the existing admin sign-in page. Do not use `/admin` as the value.
+5. Add `ADMIN_ACCESS_PATH` as an encrypted **Secret** or protected variable. Set it to a private URL path such as `my-private-control-path` (without the domain; a leading `/` is optional). Open `https://your-project.pages.dev/my-private-control-path`; it redirects to the app's `/admin` sign-in route. The `/admin` route is not a security boundary by itself: all access to the control panel still requires `ADMIN_PASSWORD` and a valid server session. Do not use `/admin` as the value.
 6. Make sure these values are set for the **Preview** environment first, then redeploy the Preview deployment so the Pages Function receives them.
 
 The Pages Function also needs the existing D1 binding named `DB` under the Pages project's **Settings → Bindings**. Point Preview to the Preview D1 database only. Do not reuse the Production database. The login rate-limit code now creates the `auth_attempts` table/index on first use if the older database is missing migration 0004; the remaining application schema migrations must still be applied normally.
@@ -29,4 +29,4 @@ The requested temporary password `123` is not committed or embedded in code. It 
 
 Only after Preview login and the `/admin` dashboard have been tested, configure `ADMIN_EMAIL` and `ADMIN_PASSWORD` separately for the **Production** environment in the same Pages project settings. Keep the Production D1 binding pointed at the Production database. This code change does not alter Cloudflare settings, deploy Pages, or modify D1 data.
 
-After configuring Preview and deploying the Preview branch, open the URL formed by your Pages domain plus the value of `ADMIN_ACCESS_PATH`. The secret path only hides the entry route; `ADMIN_PASSWORD` is still required to sign in. Visiting `/admin` redirects to the configured path, while authenticated dashboard routes continue to use `/admin/dashboard` and related routes.
+After configuring Preview and deploying the Preview branch, open the URL formed by your Pages domain plus the value of `ADMIN_ACCESS_PATH`. The configured path is an entry alias and redirects to `/admin` so React Router can display the correct sign-in page. `ADMIN_PASSWORD` is still required to sign in. The dashboard remains protected by the existing server session and role checks.
