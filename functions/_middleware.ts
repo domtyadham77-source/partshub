@@ -28,19 +28,16 @@ export const onRequest: PagesFunction<Env> = async context => {
   }
   if (!adminPath) return context.next();
 
-  // The secret entry URL serves the existing React admin sign-in route
-  // without changing the URL shown in the browser.
+  // The configured path is an entry alias. Redirect to the actual React
+  // Router path so the SPA recognizes it (the browser's URL is otherwise
+  // still the secret path and React Router would render its NotFound route).
+  // Admin access remains protected by ADMIN_PASSWORD and the server session.
   if (url.pathname === adminPath) {
     url.pathname = "/admin";
-    return context.next(new Request(url.toString(), context.request));
-  }
-
-  // Keep the conventional entry route from being a shortcut. Internal
-  // authenticated routes such as /admin/dashboard continue to work.
-  if (url.pathname === "/admin" || url.pathname === "/admin/") {
-    url.pathname = adminPath;
     return Response.redirect(url.toString(), 302);
   }
 
+  // Do not redirect /admin back to the secret path: that creates a routing
+  // loop and makes the admin page appear as NotFound.
   return context.next();
 };
