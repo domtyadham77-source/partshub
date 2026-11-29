@@ -18,9 +18,15 @@ function configuredAdminPath(value?: string): string | null {
 
 export const onRequest: PagesFunction<Env> = async context => {
   const url = new URL(context.request.url);
-  const adminPath = configuredAdminPath(context.env.ADMIN_ACCESS_PATH);
+  const configuredValue = (context.env.ADMIN_ACCESS_PATH || "").trim();
+  const adminPath = configuredAdminPath(configuredValue);
 
-  if (!adminPath || context.request.method !== "GET") return context.next();
+  if (context.request.method !== "GET") return context.next();
+  // A configured but invalid secret path must never silently expose /admin.
+  if (configuredValue && !adminPath && (url.pathname === "/admin" || url.pathname === "/admin/")) {
+    return new Response("Administrator entry path is misconfigured.", { status: 503 });
+  }
+  if (!adminPath) return context.next();
 
   // The secret entry URL serves the existing React admin sign-in route
   // without changing the URL shown in the browser.
