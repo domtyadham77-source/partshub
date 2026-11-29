@@ -56,8 +56,18 @@ async function allowAuthAttempt(request: Request, env: Env, scope: string, limit
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const key = await digest(scope + ":" + ip);
   const since = new Date(Date.now() - windowSeconds * 1000).toISOString();
-  const row = await env.DB.prepare("SELECT COUNT(*) AS total FROM auth_attempts WHERE key_hash=? AND created_at>?")
-    .bind(key, since).first<{ total: number }>();
+  let row: { total: number } | null;
+  try {
+    row = await env.DB.prepare("SELECT COUNT(*) AS total FROM auth_attempts WHERE key_hash=? AND created_at>?")
+      .bind(key, since).first<{ total: number }>();
+  } catch {
+    // Older production D1 databases may not have applied migration 0004 yet.
+    // Create the rate-limit table safely, then retry the same query.
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS auth_attempts (id TEXT PRIMARY KEY, key_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))").run();
+    await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_auth_attempts_key_created ON auth_attempts(key_hash,created_at)").run();
+    row = await env.DB.prepare("SELECT COUNT(*) AS total FROM auth_attempts WHERE key_hash=? AND created_at>?")
+      .bind(key, since).first<{ total: number }>();
+  }
   await env.DB.prepare("INSERT INTO auth_attempts(id,key_hash) VALUES(?,?)").bind(crypto.randomUUID(), key).run();
   await env.DB.prepare("DELETE FROM auth_attempts WHERE created_at<?").bind(new Date(Date.now() - 86400000).toISOString()).run();
   return (row?.total || 0) < limit;
