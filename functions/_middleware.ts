@@ -23,20 +23,19 @@ export const onRequest: PagesFunction<Env> = async context => {
 
   if (context.request.method !== "GET") return context.next();
 
-  // Fail closed rather than expose the old entry if the configured path is invalid.
-  if (configuredValue && !adminPath && (url.pathname === "/admin" || url.pathname === "/admin/")) {
-    return new Response("Administrator entry path is misconfigured.", { status: 503 });
+  // The legacy /admin entry is intentionally unavailable, even when a user is
+  // already authenticated. The only sign-in entry is ADMIN_ACCESS_PATH.
+  if (url.pathname === "/admin" || url.pathname === "/admin/") {
+    return new Response("Not Found", {
+      status: 404,
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }
+    });
   }
+
+  // Fail closed if the configured secret path is invalid.
   if (!adminPath) return context.next();
 
-  // The old entry is replaced: requests to /admin go to the configured path.
-  // Protected internal dashboard URLs (/admin/dashboard, etc.) are unchanged.
-  if (url.pathname === "/admin" || url.pathname === "/admin/") {
-    url.pathname = adminPath;
-    return Response.redirect(url.toString(), 302);
-  }
-
-  // Serve the SPA at the secret path and pass the configured route to React
+  // Serve the SPA at the configured secret path and pass that route to React
   // Router at runtime, keeping the secret path in the browser address bar.
   if (url.pathname === adminPath) {
     const response = await context.next();
@@ -52,6 +51,7 @@ export const onRequest: PagesFunction<Env> = async context => {
     headers.delete("content-length");
     headers.delete("content-encoding");
     headers.delete("etag");
+    headers.set("cache-control", "no-store");
     return new Response(updatedHtml, {
       status: response.status,
       statusText: response.statusText,
