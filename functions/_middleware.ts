@@ -21,10 +21,25 @@ export const onRequest: PagesFunction<Env> = async context => {
   const configuredValue = (context.env.ADMIN_ACCESS_PATH || "").trim();
   const adminPath = configuredAdminPath(configuredValue);
 
-  // Block the legacy admin entry for every HTTP method, not only GET.
-  // This is a route-level 404; admin APIs must still enforce authorization
-  // independently on the server.
+  // Legacy /admin must never be an admin entry. For browser GET navigation,
+  // serve the app's own branded Not Found page while preserving HTTP 404.
   if (url.pathname === "/admin" || url.pathname === "/admin/") {
+    if (context.request.method === "GET" && context.request.headers.get("accept")?.includes("text/html")) {
+      const response = await context.next();
+      const contentType = response.headers.get("content-type") || "";
+      if (contentType.includes("text/html")) {
+        const headers = new Headers(response.headers);
+        headers.set("cache-control", "no-store");
+        headers.delete("content-length");
+        headers.delete("content-encoding");
+        headers.delete("etag");
+        return new Response(response.body, {
+          status: 404,
+          statusText: "Not Found",
+          headers
+        });
+      }
+    }
     return new Response("Not Found", {
       status: 404,
       headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }
