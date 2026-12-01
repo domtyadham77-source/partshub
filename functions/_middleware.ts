@@ -21,16 +21,17 @@ export const onRequest: PagesFunction<Env> = async context => {
   const configuredValue = (context.env.ADMIN_ACCESS_PATH || "").trim();
   const adminPath = configuredAdminPath(configuredValue);
 
-  if (context.request.method !== "GET") return context.next();
-
-  // The legacy /admin entry is intentionally unavailable, even when a user is
-  // already authenticated. The only sign-in entry is ADMIN_ACCESS_PATH.
+  // Block the legacy admin entry for every HTTP method, not only GET.
+  // This is a route-level 404; admin APIs must still enforce authorization
+  // independently on the server.
   if (url.pathname === "/admin" || url.pathname === "/admin/") {
     return new Response("Not Found", {
       status: 404,
       headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }
     });
   }
+
+  if (context.request.method !== "GET") return context.next();
 
   // Fail closed if the configured secret path is invalid.
   if (!adminPath) return context.next();
