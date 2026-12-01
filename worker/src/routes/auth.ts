@@ -92,10 +92,56 @@ export function matchesAuthRoute(pathname: string, method: string): boolean {
     || (["/api/auth/logout", "/api/auth/register", "/api/auth/login", "/api/auth/forgot-password"].includes(pathname) && method === "POST");
 }
 
+/** Ensure the minimal auth schema exists even if Cloudflare D1 migrations were not applied yet.
+ * All statements are idempotent and match migrations 0003/0004.
+ */
+async function ensureAuthSchema(env: Env) {
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    full_name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    phone TEXT,
+    role TEXT NOT NULL CHECK(role IN ('customer','merchant','admin')),
+    status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','pending','suspended')),
+    password_hash TEXT NOT NULL,
+    password_salt TEXT NOT NULL,
+    password_iterations INTEGER NOT NULL DEFAULT 310000,
+    email_verified_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  )`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS sessions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    last_seen_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  )`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS auth_attempts (
+    id TEXT PRIMARY KEY,
+    key_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  )`).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_users_role_status ON users(role,status)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_auth_attempts_key_created ON auth_attempts(key_hash,created_at)").run();
+}
+
 /** Handles the authentication endpoints. Returns null when the request belongs to another route. */
 export async function handleAuthRoute(request: Request, env: Env): Promise<Response | null> {
   const url = new URL(request.url);
   if (!matchesAuthRoute(url.pathname, request.method)) return null;
+  if (!env?.DB || typeof env.DB.prepare !== "function") {
+    return fail(503, "DATABASE_NOT_CONFIGURED", "Administrator database connection is not configured.");
+  }
+  try {
+    await ensureAuthSchema(env);
+  } catch (error) {
+    console.error("auth_schema_initialization_failed", error);
+    return fail(503, "AUTH_SCHEMA_UNAVAILABLE", "Administrator sign-in storage is unavailable. Check the Cloudflare D1 binding and migrations.");
+  }
 
   if (url.pathname === "/api/auth/me") {
     const token = cookieValue(request, "ph_session");
