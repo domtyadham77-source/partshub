@@ -31,22 +31,15 @@ import OrdersPage from "../pages/OrdersPage";
 import OrderDetailsPage from "../pages/OrderDetailsPage";
 import MerchantOrdersPage from "../pages/MerchantOrdersPage";
 import MerchantProfilePage from "../pages/MerchantProfilePage";
-
-declare global {
-  interface Window {
-    __PARTSHUB_ADMIN_ENTRY_PATH__?: string;
-  }
-}
-
-const adminEntryPath =
-  typeof window !== "undefined" && window.__PARTSHUB_ADMIN_ENTRY_PATH__
-    ? window.__PARTSHUB_ADMIN_ENTRY_PATH__
-    : "/admin";
+import { routes } from "../config/routes";
 
 function InfoPage({ title, description, links = [] }: { title: string; description: string; links?: { label: string; to: string }[] }) {
   return <MainLayout><section className="route-panel"><Badge>PARTS HUB PREVIEW</Badge><h1>{title}</h1><p>{description}</p><div className="route-links">{links.map(link => <a key={link.to} href={link.to}>{link.label} <span>↗</span></a>)}</div><p className="route-note">This section is being built. No orders, payments, or account changes are processed here yet.</p></section></MainLayout>;
 }
+
 export default function AppRouter() {
+ const adminEntryPath = routes.admin !== "/" && routes.admin !== "/admin" && !routes.admin.startsWith("/admin/") && !routes.admin.startsWith("/api/") ? routes.admin : null;
+ const authEntryTarget = adminEntryPath || "/";
  return <Routes>
   <Route path="/" element={<App/>}/>
   <Route path="/cars" element={<CatalogPage initialCategory="Car parts"/>}/>
@@ -54,13 +47,13 @@ export default function AppRouter() {
   <Route path="/products/:id" element={<ProductDetailsPage/>}/>
   <Route path="/workshops" element={<WorkshopsPage/>}/>
   <Route path="/sell" element={<InfoPage title="Sell with Parts Hub" description="A dedicated seller workspace is planned for merchant onboarding, inventory, pricing, and order management."/>}/>
-  <Route path="/login" element={<Navigate to="/admin" replace/>}/>
-  <Route path="/register" element={<Navigate to="/admin" replace/>}/>
-  <Route path="/forgot-password" element={<Navigate to="/admin" replace/>}/>
+  <Route path="/login" element={<Navigate to={authEntryTarget} replace/>}/>
+  <Route path="/register" element={<Navigate to={authEntryTarget} replace/>}/>
+  <Route path="/forgot-password" element={<Navigate to={authEntryTarget} replace/>}/>
   <Route path="/account" element={<AccountPage/>}/>
   <Route path="/settings" element={<RequireAuth><SettingsPage/></RequireAuth>}/>
   <Route path="/merchant" element={<RequireAuth roles={["merchant"]}><MerchantDashboardPage/></RequireAuth>}/>
-  <Route path={adminEntryPath} element={<AdminEntryPage/>}/>
+  {adminEntryPath && <Route path={adminEntryPath} element={<AdminEntryPage/>}/>}
   <Route path="/admin/dashboard" element={<RequireAuth roles={["admin"]}><AdminDashboardPage/></RequireAuth>}/>
   <Route path="/admin/merchants" element={<RequireAuth roles={["admin"]}><AdminMerchantsPage/></RequireAuth>}/>
   <Route path="/admin/products" element={<RequireAuth roles={["admin"]}><AdminProductsPage/></RequireAuth>}/>
