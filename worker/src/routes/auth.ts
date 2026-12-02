@@ -97,7 +97,7 @@ export function matchesAuthRoute(pathname: string, method: string): boolean {
 /** Ensure the minimal auth schema exists even if Cloudflare D1 migrations were not applied yet.
  * All statements are idempotent and match migrations 0003/0004.
  */
-async function ensureAuthSchema(env: Env) {
+export async function ensureAuthSchema(env: Env) {
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
     full_name TEXT NOT NULL,
