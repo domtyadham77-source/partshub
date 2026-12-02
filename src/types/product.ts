@@ -10,5 +10,6 @@ export type Product = {
   description: string;
   stockStatus: "in-stock" | "limited" | "out-of-stock";
   tag?: string;
-  imageUrl?: string;\n  vehicleVariantId?: string | null;
+  imageUrl?: string;
+  vehicleVariantId?: string | null;
 };
