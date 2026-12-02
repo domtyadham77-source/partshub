@@ -24,7 +24,7 @@ export default function Header(){
    <button type="button" className="hamburger-button" aria-label={menuOpen?t("Close menu"):t("Open menu")} aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}>{menuOpen?<X size={21}/>:<Menu size={21}/>}</button>
   </div>
   {menuOpen&&<><button className="menu-backdrop" aria-label={t("Close menu")} onClick={close}/><aside className="hamburger-panel" aria-label={t("Site menu")}>
-   <div className="hamburger-panel-heading"><strong>{t("Menu")}</strong><button type="button" className="menu-close" onClick={close} aria-label="Close menu"><X size={19}/></button></div>
+   <div className="hamburger-panel-heading"><strong>{t("Menu")}</strong><button type="button" className="menu-close" onClick={close} aria-label={t("Close menu")}><X size={19}/></button></div>
    <div className="hamburger-links">
     {user?.role==="admin"?<>
      <Link to="/admin/dashboard" onClick={close}><Store size={17}/>{t("Admin dashboard")}</Link>
