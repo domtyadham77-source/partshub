@@ -133,6 +133,9 @@ const translations:Record<string,{en:string;ar:string}>={
  "PENDING REVIEW":{en:"PENDING REVIEW",ar:"قيد المراجعة"},
  "Approve":{en:"Approve",ar:"موافقة"},
  "Reject":{en:"Reject",ar:"رفض"},
+ "Admin dashboard":{en:"Admin dashboard",ar:"لوحة الأدمن"},
+ "Merchant applications":{en:"Merchant applications",ar:"طلبات التجار"},
+ "Product reviews":{en:"Product reviews",ar:"مراجعة المنتجات"},
 };
 type LanguageContextValue={language:Language;direction:"ltr"|"rtl";setLanguage:(language:Language)=>void;t:(value:string)=>string};
 const LanguageContext=createContext<LanguageContextValue|null>(null);
