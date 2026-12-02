@@ -97,7 +97,7 @@ export function matchesAuthRoute(pathname: string, method: string): boolean {
 /** Ensure the minimal auth schema exists even if Cloudflare D1 migrations were not applied yet.
  * All statements are idempotent and match migrations 0003/0004.
  */
-async function ensureAuthSchema(env: Env) {
+export async function ensureAuthSchema(env: Env) {
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
     full_name TEXT NOT NULL,
@@ -129,6 +129,53 @@ async function ensureAuthSchema(env: Env) {
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_users_role_status ON users(role,status)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_auth_attempts_key_created ON auth_attempts(key_hash,created_at)").run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS merchant_profiles (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    store_name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    contact_phone TEXT,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','active','rejected','suspended')),
+    business_type TEXT NOT NULL DEFAULT 'parts_store',
+    city TEXT NOT NULL DEFAULT '',
+    area TEXT NOT NULL DEFAULT '',
+    address_line TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  )`).run();
+  for (const statement of [
+    "ALTER TABLE merchant_profiles ADD COLUMN business_type TEXT NOT NULL DEFAULT 'parts_store'",
+    "ALTER TABLE merchant_profiles ADD COLUMN city TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE merchant_profiles ADD COLUMN area TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE merchant_profiles ADD COLUMN address_line TEXT NOT NULL DEFAULT ''"
+  ]) { try { await env.DB.prepare(statement).run(); } catch { /* Column already exists. */ } }
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS products (
+    id TEXT PRIMARY KEY,
+    merchant_id TEXT NOT NULL REFERENCES merchant_profiles(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL CHECK(category IN ('car_parts','motorcycle_parts','workshop')),
+    fitment TEXT NOT NULL DEFAULT '',
+    sku TEXT,
+    description TEXT NOT NULL DEFAULT '',
+    price_piasters INTEGER NOT NULL CHECK(price_piasters > 0),
+    stock_quantity INTEGER NOT NULL DEFAULT 0 CHECK(stock_quantity >= 0),
+    status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','active','archived')),
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  )`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS product_images (
+    id TEXT PRIMARY KEY,
+    product_id TEXT NOT NULL UNIQUE REFERENCES products(id) ON DELETE CASCADE,
+    content_type TEXT NOT NULL CHECK(content_type IN ('image/jpeg','image/png','image/webp')),
+    byte_size INTEGER NOT NULL CHECK(byte_size > 0 AND byte_size <= 1000000),
+    image_data BLOB NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  )`).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_merchant_profiles_status ON merchant_profiles(status)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_products_status_category ON products(status,category)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_products_merchant ON products(merchant_id,status)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_products_search_name ON products(name)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_product_images_product ON product_images(product_id)").run();
 }
 
 /** Handles the authentication endpoints. Returns null when the request belongs to another route. */
@@ -148,8 +195,8 @@ export async function handleAuthRoute(request: Request, env: Env): Promise<Respo
   if (url.pathname === "/api/auth/me") {
     const token = cookieValue(request, "ph_session");
     if (!token) return json({ data: { user: null } });
-    const row = env.ADMIN_EMAIL ? await env.DB.prepare("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.status='active' AND u.role='admin' AND lower(u.email)=?")
-      .bind(await digest(token), new Date().toISOString(), env.ADMIN_EMAIL.trim().toLowerCase()).first<any>() : null;
+    const row = await env.DB.prepare("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.status!='suspended' AND (u.role!='admin' OR lower(u.email)=?)")
+      .bind(await digest(token), new Date().toISOString(), env.ADMIN_EMAIL?.trim().toLowerCase() || "").first<any>();
     return json({ data: { user: row ? publicUser(row) : null } });
   }
 
@@ -164,10 +211,69 @@ export async function handleAuthRoute(request: Request, env: Env): Promise<Respo
   catch { return fail(400, "INVALID_JSON", "Request body must be valid JSON."); }
 
   if (url.pathname === "/api/auth/register") {
-    return fail(403, "REGISTRATION_DISABLED", "Parts Hub accounts are currently invitation-only.");
+    if (!await allowAuthAttempt(request, env, "account-registration", 6)) {
+      return fail(429, "RATE_LIMITED", "Too many registration attempts. Try again in 15 minutes.");
+    }
+    const fullName = typeof body.fullName === "string" ? body.fullName.trim() : "";
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const phone = typeof body.phone === "string" ? body.phone.trim().slice(0, 30) : null;
+    const role = body.role === "merchant" ? "merchant" : body.role === "customer" ? "customer" : "";
+    const businessType = typeof body.businessType === "string" ? body.businessType : "parts_store";
+    const password = typeof body.password === "string" ? body.password : "";
+    if (fullName.length < 2 || fullName.length > 90 || !validEmail(email)
+      || !["customer", "merchant"].includes(role)
+      || !["parts_store", "garage", "maintenance_center", "motorcycle_workshop"].includes(businessType)
+      || password.length < 10 || password.length > 128) {
+      return fail(422, "INVALID_REGISTRATION", "Check your name, email, account type, business type, and password (at least 10 characters).");
+    }
+    if (env.ADMIN_EMAIL && email === env.ADMIN_EMAIL.trim().toLowerCase()) {
+      return fail(409, "ADMIN_EMAIL_RESERVED", "This email is reserved for administrator access.");
+    }
+    const existing = await env.DB.prepare("SELECT id FROM users WHERE lower(email)=?").bind(email).first();
+    if (existing) return fail(409, "EMAIL_ALREADY_REGISTERED", "An account with this email already exists.");
+    const userId = crypto.randomUUID();
+    const salt = randomToken(16);
+    const hash = await passwordHash(password, salt, ADMIN_PASSWORD_ITERATIONS);
+    const userStatus = role === "merchant" ? "pending" : "active";
+    await env.DB.prepare("INSERT INTO users(id,full_name,email,phone,role,status,password_hash,password_salt,password_iterations) VALUES(?,?,?,?,?,?,?,?,?)")
+      .bind(userId, fullName, email, phone || null, role, userStatus, hash, salt, ADMIN_PASSWORD_ITERATIONS).run();
+    if (role === "merchant") {
+      const merchantId = crypto.randomUUID();
+      await env.DB.prepare("INSERT INTO merchant_profiles(id,user_id,store_name,description,contact_phone,status) VALUES(?,?,?,?,?,'pending')")
+        .bind(merchantId, userId, fullName, "", phone || null).run();
+      try {
+        await env.DB.prepare("UPDATE merchant_profiles SET business_type=? WHERE id=?").bind(businessType, merchantId).run();
+      } catch { /* Older marketplace schemas may not have the business_type column yet. */ }
+    }
+    const session = await createSession(userId, env);
+    const row = await env.DB.prepare("SELECT * FROM users WHERE id=?").bind(userId).first<any>();
+    const maxAge = Math.floor((new Date(session.expires).getTime() - Date.now()) / 1000);
+    return json({ data: { user: publicUser(row) } }, 201, { "Set-Cookie": sessionCookie(session.token, maxAge) });
   }
 
   if (url.pathname === "/api/auth/login") {
+    if (typeof body.email === "string") {
+      const email = body.email.trim().toLowerCase();
+      const password = typeof body.password === "string" ? body.password : "";
+      if (!validEmail(email) || !password || password.length > 128) return fail(422, "INVALID_CREDENTIALS", "Enter a valid email and password.");
+      if (!await allowAuthAttempt(request, env, "account-password-login", 8)) {
+        return fail(429, "RATE_LIMITED", "Too many sign-in attempts. Try again in 15 minutes.");
+      }
+      const row = await env.DB.prepare("SELECT * FROM users WHERE lower(email)=?").bind(email).first<any>();
+      if (!row || row.role === "admin" || row.status === "suspended") {
+        return fail(401, "INVALID_CREDENTIALS", "Email or password is incorrect.");
+      }
+      const iterations = Number(row.password_iterations) || ADMIN_PASSWORD_ITERATIONS;
+      let passwordMatches = false;
+      try {
+        const candidate = await passwordHash(password, row.password_salt, iterations);
+        passwordMatches = await constantTimeSecretMatch(candidate, row.password_hash);
+      } catch { passwordMatches = false; }
+      if (!passwordMatches) return fail(401, "INVALID_CREDENTIALS", "Email or password is incorrect.");
+      const session = await createSession(row.id, env);
+      const maxAge = Math.floor((new Date(session.expires).getTime() - Date.now()) / 1000);
+      return json({ data: { user: publicUser(row) } }, 200, { "Set-Cookie": sessionCookie(session.token, maxAge) });
+    }
     if (!env.ADMIN_EMAIL || !env.ADMIN_PASSWORD) return fail(503, "ADMIN_LOGIN_NOT_CONFIGURED", "Administrator sign-in is not configured yet.");
 
     let stage = "rate_limit";

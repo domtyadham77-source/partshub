@@ -6,9 +6,11 @@ import CartPage from "../pages/CartPage";
 import FavoritesPage from "../pages/FavoritesPage";
 import MainLayout from "../components/layout/MainLayout";
 import NotFoundPage from "../pages/NotFoundPage";
-import Badge from "../components/ui/Badge";
 import AdminEntryPage from "../pages/AdminEntryPage";
 import AccountPage from "../pages/AccountPage";
+import LoginPage from "../pages/LoginPage";
+import RegisterPage from "../pages/RegisterPage";
+import ForgotPasswordPage from "../pages/ForgotPasswordPage";
 import SettingsPage from "../pages/SettingsPage";
 import RequireAuth from "../components/auth/RequireAuth";
 import MerchantDashboardPage from "../pages/MerchantDashboardPage";
@@ -24,6 +26,7 @@ import NotificationsPage from "../pages/NotificationsPage";
 import AdminNotificationsPage from "../pages/AdminNotificationsPage";
 import AdminReportsPage from "../pages/AdminReportsPage";
 import AdminCategoriesPage from "../pages/AdminCategoriesPage";
+import AdminVehiclesPage from "../pages/AdminVehiclesPage";
 import AdminSettingsPage from "../pages/AdminSettingsPage";
 import WorkshopsPage from "../pages/WorkshopsPage";
 import CheckoutPage from "../pages/CheckoutPage";
@@ -33,23 +36,19 @@ import MerchantOrdersPage from "../pages/MerchantOrdersPage";
 import MerchantProfilePage from "../pages/MerchantProfilePage";
 import { routes } from "../config/routes";
 
-function InfoPage({ title, description, links = [] }: { title: string; description: string; links?: { label: string; to: string }[] }) {
-  return <MainLayout><section className="route-panel"><Badge>PARTS HUB PREVIEW</Badge><h1>{title}</h1><p>{description}</p><div className="route-links">{links.map(link => <a key={link.to} href={link.to}>{link.label} <span>↗</span></a>)}</div><p className="route-note">This section is being built. No orders, payments, or account changes are processed here yet.</p></section></MainLayout>;
-}
-
 export default function AppRouter() {
  const adminEntryPath = routes.admin !== "/" && routes.admin !== "/admin" && !routes.admin.startsWith("/admin/") && !routes.admin.startsWith("/api/") ? routes.admin : null;
- const authEntryTarget = adminEntryPath || "/";
+
  return <Routes>
   <Route path="/" element={<App/>}/>
   <Route path="/cars" element={<CatalogPage initialCategory="Car parts"/>}/>
   <Route path="/motorcycles" element={<CatalogPage initialCategory="Motorcycle parts"/>}/>
   <Route path="/products/:id" element={<ProductDetailsPage/>}/>
   <Route path="/workshops" element={<WorkshopsPage/>}/>
-  <Route path="/sell" element={<InfoPage title="Sell with Parts Hub" description="A dedicated seller workspace is planned for merchant onboarding, inventory, pricing, and order management."/>}/>
-  <Route path="/login" element={<Navigate to={authEntryTarget} replace/>}/>
-  <Route path="/register" element={<Navigate to={authEntryTarget} replace/>}/>
-  <Route path="/forgot-password" element={<Navigate to={authEntryTarget} replace/>}/>
+  <Route path="/sell" element={<Navigate to="/register?role=merchant" replace/>}/>
+  <Route path="/login" element={<LoginPage/>}/>
+  <Route path="/register" element={<RegisterPage/>}/>
+  <Route path="/forgot-password" element={<ForgotPasswordPage/>}/>
   <Route path="/account" element={<AccountPage/>}/>
   <Route path="/settings" element={<RequireAuth><SettingsPage/></RequireAuth>}/>
   <Route path="/merchant" element={<RequireAuth roles={["merchant"]}><MerchantDashboardPage/></RequireAuth>}/>
@@ -63,17 +62,18 @@ export default function AppRouter() {
   <Route path="/admin/notifications" element={<RequireAuth roles={["admin"]}><AdminNotificationsPage/></RequireAuth>}/>
   <Route path="/admin/reports" element={<RequireAuth roles={["admin"]}><AdminReportsPage/></RequireAuth>}/>
   <Route path="/admin/categories" element={<RequireAuth roles={["admin"]}><AdminCategoriesPage/></RequireAuth>}/>
+  <Route path="/admin/vehicles" element={<RequireAuth roles={["admin"]}><AdminVehiclesPage/></RequireAuth>}/>
   <Route path="/admin/settings" element={<RequireAuth roles={["admin"]}><AdminSettingsPage/></RequireAuth>}/>
   <Route path="/merchant/products" element={<RequireAuth roles={["merchant"]}><MerchantProductsPage/></RequireAuth>}/>
   <Route path="/merchant/orders" element={<RequireAuth roles={["merchant"]}><MerchantOrdersPage/></RequireAuth>}/>
   <Route path="/merchant/profile" element={<RequireAuth roles={["merchant"]}><MerchantProfilePage/></RequireAuth>}/>
-  <Route path="/notifications" element={<RequireAuth><NotificationsPage/></RequireAuth>}/>
-  <Route path="/favorites" element={<FavoritesPage/>}/>
-  <Route path="/cart" element={<RequireAuth><CartPage/></RequireAuth>}/>
-  <Route path="/checkout" element={<RequireAuth><CheckoutPage/></RequireAuth>}/>
-  <Route path="/orders" element={<RequireAuth><OrdersPage/></RequireAuth>}/>
-  <Route path="/orders/:id" element={<RequireAuth><OrderDetailsPage/></RequireAuth>}/>
-  <Route path="/support" element={<RequireAuth><SupportPage/></RequireAuth>}/>
+  <Route path="/notifications" element={<RequireAuth roles={["customer","merchant"]}><NotificationsPage/></RequireAuth>}/>
+  <Route path="/favorites" element={<RequireAuth roles={["customer","merchant"]}><FavoritesPage/></RequireAuth>}/>
+  <Route path="/cart" element={<RequireAuth roles={["customer","merchant"]}><CartPage/></RequireAuth>}/>
+  <Route path="/checkout" element={<RequireAuth roles={["customer","merchant"]}><CheckoutPage/></RequireAuth>}/>
+  <Route path="/orders" element={<RequireAuth roles={["customer","merchant"]}><OrdersPage/></RequireAuth>}/>
+  <Route path="/orders/:id" element={<RequireAuth roles={["customer","merchant"]}><OrderDetailsPage/></RequireAuth>}/>
+  <Route path="/support" element={<RequireAuth roles={["customer","merchant"]}><SupportPage/></RequireAuth>}/>
   <Route path="*" element={<MainLayout><NotFoundPage/></MainLayout>}/>
  </Routes>;
 }
