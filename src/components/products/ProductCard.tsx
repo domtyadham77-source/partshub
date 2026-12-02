@@ -16,7 +16,7 @@ export default function ProductCard({ product }: { product: Product }) {
   const { isFavorite, toggleFavorite } = useFavorites();
   const Icon = product.category === "Motorcycle parts" ? Bike : product.category === "Workshop" ? Wrench : CarFront;
   return <article className="product-card" data-scroll-reveal>
-    {user?.role!=="admin"&&<button className={`favorite-toggle ${isFavorite(product.id) ? "is-favorite" : ""}`} onClick={() => toggleFavorite(product.id)} aria-label={isFavorite(product.id) ? t("Remove from favorites") : t("Add to favorites")}><Heart size={17} fill={isFavorite(product.id) ? "currentColor" : "none"}/></button>
+    {user?.role!=="admin"&&<button className={`favorite-toggle ${isFavorite(product.id) ? "is-favorite" : ""}`} onClick={() => toggleFavorite(product.id)} aria-label={isFavorite(product.id) ? t("Remove from favorites") : t("Add to favorites")}><Heart size={17} fill={isFavorite(product.id) ? "currentColor" : "none"}/></button>}
     <Link to={`/products/${product.id}`} className="catalog-card-link" aria-label={`${t("View")} ${product.name}`}>
       <div className="product-visual">{product.imageUrl?<img className="product-card-image" src={product.imageUrl} alt={product.name}/>:<Icon size={62} strokeWidth={1}/ >}{product.tag && <span className="product-tag">{product.tag}</span>}<span className="visual-code">{product.id.toUpperCase()}</span></div>
       <div className="product-info"><span className="product-category">{t(product.category)}</span><h3>{product.name}</h3><p>{product.fitment}</p></div>
