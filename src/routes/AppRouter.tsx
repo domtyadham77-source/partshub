@@ -49,7 +49,7 @@ export default function AppRouter() {
   <Route path="/motorcycles" element={<CatalogPage initialCategory="Motorcycle parts"/>}/>
   <Route path="/products/:id" element={<ProductDetailsPage/>}/>
   <Route path="/workshops" element={<WorkshopsPage/>}/>
-  <Route path="/sell" element={<InfoPage title="Sell with Parts Hub" description="A dedicated seller workspace is planned for merchant onboarding, inventory, pricing, and order management."/>}/>
+  <Route path="/sell" element={<Navigate to="/register?role=merchant" replace/>}/>
   <Route path="/login" element={<LoginPage/>}/>
   <Route path="/register" element={<RegisterPage/>}/>
   <Route path="/forgot-password" element={<ForgotPasswordPage/>}/>
