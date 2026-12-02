@@ -478,6 +478,7 @@ const translations:Record<string,{en:string;ar:string}>={
 };
 type LanguageContextValue={language:Language;direction:"ltr"|"rtl";setLanguage:(language:Language)=>void;t:(value:string)=>string};
 const LanguageContext=createContext<LanguageContextValue|null>(null);
+const fallbackLanguage:LanguageContextValue={language:"ar",direction:"rtl",setLanguage:()=>{},t:(key:string)=>translations[key]?.ar??key};
 export function LanguageProvider({children}:{children:ReactNode}){
  const [language,setLanguageState]=useState<Language>(()=>{try{return localStorage.getItem("partshub-language")==="en"?"en":"ar"}catch{return"ar"}});
  const setLanguage=(value:Language)=>{setLanguageState(value);try{localStorage.setItem("partshub-language",value)}catch{}};
@@ -485,4 +486,4 @@ export function LanguageProvider({children}:{children:ReactNode}){
  const value=useMemo(()=>({language,direction:language==="ar"?"rtl" as const:"ltr" as const,setLanguage,t:(key:string)=>translations[key]?.[language]??key}),[language]);
  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
-export function useLanguage(){const value=useContext(LanguageContext);if(!value)throw new Error("useLanguage must be used within LanguageProvider");return value}
+export function useLanguage(){return useContext(LanguageContext)??fallbackLanguage}
