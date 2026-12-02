@@ -1,5 +1,5 @@
 import { useState,type FormEvent } from "react";
-import { Link,useNavigate } from "react-router-dom";
+import { Link,useNavigate,useSearchParams } from "react-router-dom";
 import { ArrowLeft,UserRoundPlus,Eye,EyeOff } from "lucide-react";
 import MainLayout from "../components/layout/MainLayout";
 import Input from "../components/ui/Input";
@@ -9,10 +9,10 @@ import { ApiRequestError } from "../services/api";
 import {useLanguage} from "../contexts/LanguageContext";
 
 export default function RegisterPage(){
- const {register}=useAuth();const navigate=useNavigate();const {t}=useLanguage();
+ const {register}=useAuth();const navigate=useNavigate();const {t}=useLanguage();const [searchParams]=useSearchParams();
  const [fullName,setFullName]=useState("");const [email,setEmail]=useState("");const [phone,setPhone]=useState("");
  const [password,setPassword]=useState("");const [showPassword,setShowPassword]=useState(false);
- const [role,setRole]=useState<"customer"|"merchant">("customer");
+ const [role,setRole]=useState<"customer"|"merchant">(()=>searchParams.get("role")==="merchant"?"merchant":"customer");
  const [businessType,setBusinessType]=useState<"parts_store"|"garage"|"maintenance_center"|"motorcycle_workshop">("parts_store");
  const [error,setError]=useState("");const [busy,setBusy]=useState(false);
  async function submit(e:FormEvent){e.preventDefault();setError("");setBusy(true);try{await register({fullName:fullName.trim(),email:email.trim().toLowerCase(),phone:phone.trim()||undefined,password,role,businessType});navigate(role==="merchant"?"/merchant":"/account")}catch(err){setError(err instanceof ApiRequestError?err.message:"Unable to create your account. Please try again.")}finally{setBusy(false)}}
