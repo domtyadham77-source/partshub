@@ -15,7 +15,8 @@ async function cropImage(src:string,crop:Area,rotation:number):Promise<Blob>{
  outputContext.drawImage(canvas,crop.x,crop.y,crop.width,crop.height,0,0,output.width,output.height);
  return await new Promise<Blob>((resolve,reject)=>output.toBlob(blob=>blob?resolve(blob):reject(new Error("Unable to export the edited image.")),"image/jpeg",0.68));
 }
-export default function ProductImageEditor({imageSrc,onCancel,onSave}:Props){\n const {t}=useLanguage();
+export default function ProductImageEditor({imageSrc,onCancel,onSave}:Props){
+ const {t}=useLanguage();
  const [crop,setCrop]=useState({x:0,y:0});const [zoom,setZoom]=useState(1);const [rotation,setRotation]=useState(0);const [area,setArea]=useState<Area|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState("");
  const onCropComplete=useCallback((_area:Area,pixels:Area)=>setArea(pixels),[]);
  function reset(){setCrop({x:0,y:0});setZoom(1);setRotation(0);setArea(null);setError("");}
