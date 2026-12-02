@@ -118,6 +118,21 @@ const translations:Record<string,{en:string;ar:string}>={
  "Refresh listings":{en:"Refresh listings",ar:"تحديث المنتجات"},
  "e.g. Cairo":{en:"e.g. Cairo",ar:"مثال: القاهرة"},
  "e.g. Nasr City":{en:"e.g. Nasr City",ar:"مثال: مدينة نصر"},
+ "CONTROL CENTER":{en:"CONTROL CENTER",ar:"مركز التحكم"},
+ "Marketplace overview.":{en:"Marketplace overview.",ar:"نظرة عامة على السوق."},
+ "Monitor platform activity and review seller access.":{en:"Monitor platform activity and review seller access.",ar:"تابع نشاط المنصة وراجع صلاحيات البائعين."},
+ "Total accounts":{en:"Total accounts",ar:"إجمالي الحسابات"},
+ "Pending merchants":{en:"Pending merchants",ar:"التجار قيد المراجعة"},
+ "Product listings":{en:"Product listings",ar:"المنتجات المعروضة"},
+ "Admin tools are available only to manually promoted administrator accounts.":{en:"Admin tools are available only to manually promoted administrator accounts.",ar:"أدوات الأدمن متاحة فقط لحسابات المسؤولين المعتمدة يدويًا."},
+ "SELLER VERIFICATION":{en:"SELLER VERIFICATION",ar:"التحقق من التجار"},
+ "Merchant applications.":{en:"Merchant applications.",ar:"طلبات انضمام التجار."},
+ "Review new seller accounts before granting inventory access.":{en:"Review new seller accounts before granting inventory access.",ar:"راجع حسابات التجار الجديدة قبل منحهم صلاحية إدارة المخزون."},
+ "Loading applications…":{en:"Loading applications…",ar:"جارٍ تحميل الطلبات…"},
+ "No pending merchant applications.":{en:"No pending merchant applications.",ar:"لا توجد طلبات تجار قيد المراجعة."},
+ "PENDING REVIEW":{en:"PENDING REVIEW",ar:"قيد المراجعة"},
+ "Approve":{en:"Approve",ar:"موافقة"},
+ "Reject":{en:"Reject",ar:"رفض"},
 };
 type LanguageContextValue={language:Language;direction:"ltr"|"rtl";setLanguage:(language:Language)=>void;t:(value:string)=>string};
 const LanguageContext=createContext<LanguageContextValue|null>(null);
