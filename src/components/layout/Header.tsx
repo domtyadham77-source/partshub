@@ -16,14 +16,14 @@ export default function Header(){
  const close=()=>setMenuOpen(false);
  const languageLabel=language==="en"?"AR":"EN";
  return <header className="shared-header">
-  <Link className="brand" to="/" aria-label="Parts Hub home" onClick={close}><img className="brand-logo" src="/brand/parts-hub-wordmark.png" alt="Parts Hub"/></Link>
+  <Link className="brand" to="/" aria-label={t("Parts Hub home")} onClick={close}><img className="brand-logo" src="/brand/parts-hub-wordmark.png" alt="Parts Hub"/></Link>
   {user?.role!=="admin"&&<nav className="shared-desktop-nav" aria-label="Main navigation"><NavLink to="/cars">{t("Car parts")}</NavLink><NavLink to="/motorcycles">{t("Motorcycles")}</NavLink><NavLink to="/workshops">{t("Workshops")}</NavLink><NavLink to="/sell">{t("Sell with us")}</NavLink></nav>}
   <div className="shared-header-actions">
-   <button type="button" className="language-toggle language-toggle-compact" onClick={()=>setLanguage(language==="en"?"ar":"en")} aria-label={language==="en"?"Switch to Arabic":"Switch to English"}>{languageLabel}</button>
-   {!loading&&user&&user.role!=="admin"&&<><Link className="header-icon-button" to="/favorites" aria-label="Saved parts"><Heart size={18}/></Link><Link className="header-icon-button" to="/cart" aria-label={`Shopping cart, ${count} items`}><ShoppingCart size={18}/>{count>0&&<b>{count}</b>}</Link><Link className="header-icon-button" to="/notifications" aria-label={`${unreadCount} unread notifications`}><Bell size={18}/>{unreadCount>0&&<b>{unreadCount}</b>}</Link></>}
-   <button type="button" className="hamburger-button" aria-label={menuOpen?"Close menu":"Open menu"} aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}>{menuOpen?<X size={21}/>:<Menu size={21}/>}</button>
+   <button type="button" className="language-toggle language-toggle-compact" onClick={()=>setLanguage(language==="en"?"ar":"en")} aria-label={language==="en"?t("Switch to Arabic"):t("Switch to English")}>{languageLabel}</button>
+   {!loading&&user&&user.role!=="admin"&&<><Link className="header-icon-button" to="/favorites" aria-label={t("Saved parts")}><Heart size={18}/></Link><Link className="header-icon-button" to="/cart" aria-label={`${t("Shopping cart")}, ${count} ${t("items")}`}><ShoppingCart size={18}/>{count>0&&<b>{count}</b>}</Link><Link className="header-icon-button" to="/notifications" aria-label={`${unreadCount} ${t("unread notifications")}`}><Bell size={18}/>{unreadCount>0&&<b>{unreadCount}</b>}</Link></>}
+   <button type="button" className="hamburger-button" aria-label={menuOpen?t("Close menu"):t("Open menu")} aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}>{menuOpen?<X size={21}/>:<Menu size={21}/>}</button>
   </div>
-  {menuOpen&&<><button className="menu-backdrop" aria-label="Close menu" onClick={close}/><aside className="hamburger-panel" aria-label="Site menu">
+  {menuOpen&&<><button className="menu-backdrop" aria-label={t("Close menu")} onClick={close}/><aside className="hamburger-panel" aria-label={t("Site menu")}>
    <div className="hamburger-panel-heading"><strong>{t("Menu")}</strong><button type="button" className="menu-close" onClick={close} aria-label="Close menu"><X size={19}/></button></div>
    <div className="hamburger-links">
     {user?.role==="admin"?<>
