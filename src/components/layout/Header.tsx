@@ -26,11 +26,23 @@ export default function Header(){
   {menuOpen&&<><button className="menu-backdrop" aria-label="Close menu" onClick={close}/><aside className="hamburger-panel" aria-label="Site menu">
    <div className="hamburger-panel-heading"><strong>{t("Menu")}</strong><button type="button" className="menu-close" onClick={close} aria-label="Close menu"><X size={19}/></button></div>
    <div className="hamburger-links">
-    <Link to="/cars" onClick={close}><Package size={17}/>{t("Car parts")}</Link>
-    <Link to="/motorcycles" onClick={close}><Package size={17}/>{t("Motorcycles")}</Link>
-    <Link to="/workshops" onClick={close}><Wrench size={17}/>{t("Workshops")}</Link>
-    <Link to="/sell" onClick={close}><Store size={17}/>{t("Sell with us")}</Link>
-    {user&&user.role!=="admin"&&<><Link to="/account" onClick={close}><UserRound size={17}/>{t("Account")}</Link><Link to="/orders" onClick={close}><ShoppingCart size={17}/>{t("My orders")}</Link><Link to="/settings" onClick={close}><Settings size={17}/>{t("Settings")}</Link></>}
+    {user?.role==="admin"?<>
+     <Link to="/admin/dashboard" onClick={close}><Store size={17}/>{t("Admin dashboard")}</Link>
+     <Link to="/admin/merchants" onClick={close}><Store size={17}/>{t("Merchant applications")}</Link>
+     <Link to="/admin/products" onClick={close}><Package size={17}/>{t("Product reviews")}</Link>
+     <Link to="/admin/users" onClick={close}><UserRound size={17}/>{t("Manage user accounts")}</Link>
+     <Link to="/admin/orders" onClick={close}><ShoppingCart size={17}/>{t("View marketplace orders")}</Link>
+     <Link to="/admin/support" onClick={close}><Wrench size={17}/>{t("Open support inbox")}</Link>
+     <Link to="/admin/notifications" onClick={close}><Bell size={17}/>{t("Send user notification")}</Link>
+     <Link to="/admin/reports" onClick={close}><Package size={17}/>{t("View marketplace reports")}</Link>
+     <Link to="/admin/settings" onClick={close}><Settings size={17}/>{t("Preview system settings")}</Link>
+    </>:<>
+     <Link to="/cars" onClick={close}><Package size={17}/>{t("Car parts")}</Link>
+     <Link to="/motorcycles" onClick={close}><Package size={17}/>{t("Motorcycles")}</Link>
+     <Link to="/workshops" onClick={close}><Wrench size={17}/>{t("Workshops")}</Link>
+     <Link to="/sell" onClick={close}><Store size={17}/>{t("Sell with us")}</Link>
+     {user&&<><Link to="/account" onClick={close}><UserRound size={17}/>{t("Account")}</Link><Link to="/orders" onClick={close}><ShoppingCart size={17}/>{t("My orders")}</Link><Link to="/settings" onClick={close}><Settings size={17}/>{t("Settings")}</Link></>}
+    </>}
    </div>
    <div className="hamburger-account">
     {!loading&&!user&&<><p>{t("Sign in to add items to your cart and place an order.")}</p><button className="menu-primary-action" onClick={()=>{close();navigate("/login")}}><LogIn size={16}/>{t("Sign in")}</button></>}
