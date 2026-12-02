@@ -65,3 +65,6 @@ INSERT OR IGNORE INTO vehicle_brands(id,name_ar,name_en,slug,sort_order) VALUES
 ('brand-skoda','سكودا','Skoda','skoda',130),
 ('brand-volkswagen','فولكس فاجن','Volkswagen','volkswagen',140),
 ('brand-fiat','فيات','Fiat','fiat',150);
+
+ALTER TABLE products ADD COLUMN vehicle_variant_id TEXT REFERENCES vehicle_variants(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS idx_products_vehicle_variant ON products(vehicle_variant_id,status);
