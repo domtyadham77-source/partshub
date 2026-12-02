@@ -1,5 +1,7 @@
 import type { Env } from "../index";
 
+const ADMIN_PASSWORD_ITERATIONS = 100000;
+
 type PublicUser = {
   id: string;
   fullName: string;
@@ -30,7 +32,7 @@ function randomToken(bytes = 32) {
 async function digest(value: string) {
   return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
 }
-async function passwordHash(password: string, salt: string, iterations = 100000) {
+async function passwordHash(password: string, salt: string, iterations = ADMIN_PASSWORD_ITERATIONS) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({
     name: "PBKDF2",
@@ -105,7 +107,7 @@ async function ensureAuthSchema(env: Env) {
     status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','pending','suspended')),
     password_hash TEXT NOT NULL,
     password_salt TEXT NOT NULL,
-    password_iterations INTEGER NOT NULL DEFAULT 100000,
+    password_iterations INTEGER NOT NULL DEFAULT ${ADMIN_PASSWORD_ITERATIONS},
     email_verified_at TEXT,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
@@ -196,8 +198,8 @@ export async function handleAuthRoute(request: Request, env: Env): Promise<Respo
         const salt = randomToken(16);
         const hash = await passwordHash(password, salt);
         try {
-          await env.DB.prepare("INSERT INTO users(id,full_name,email,phone,role,status,password_hash,password_salt,password_iterations) VALUES(?,?,?,NULL,'admin','active',?,?,100000)")
-            .bind(userId, "Parts Hub Administrator", configuredEmail, hash, salt).run();
+          await env.DB.prepare("INSERT INTO users(id,full_name,email,phone,role,status,password_hash,password_salt,password_iterations) VALUES(?,?,?,NULL,'admin','active',?,?,?)")
+            .bind(userId, "Parts Hub Administrator", configuredEmail, hash, salt, ADMIN_PASSWORD_ITERATIONS).run();
         } catch (error) {
           console.error("admin_bootstrap_failed", error);
           return fail(500, "ADMIN_BOOTSTRAP_FAILED", "Administrator setup could not be completed. Check the D1 users table and try again.");
@@ -206,12 +208,12 @@ export async function handleAuthRoute(request: Request, env: Env): Promise<Respo
         stage = "validate_stored_admin_credential";
         const storedSalt = typeof existing.password_salt === "string" ? existing.password_salt : "";
         const storedHash = typeof existing.password_hash === "string" ? existing.password_hash : "";
-        const storedIterations = Number(existing.password_iterations) || 100000;
+        const storedIterations = Number(existing.password_iterations) || ADMIN_PASSWORD_ITERATIONS;
         const validStoredCredential = /^[a-f0-9]{32}$/i.test(storedSalt)
           && /^[a-f0-9]{64}$/i.test(storedHash)
           && Number.isInteger(storedIterations)
           && storedIterations >= 100000
-          && storedIterations <= 1000000;
+          && storedIterations <= ADMIN_PASSWORD_ITERATIONS;
 
         let matchesStoredCredential = false;
         if (validStoredCredential) {
@@ -230,8 +232,8 @@ export async function handleAuthRoute(request: Request, env: Env): Promise<Respo
           const salt = randomToken(16);
           const hash = await passwordHash(password, salt);
           const result = await env.DB.batch([
-            env.DB.prepare("UPDATE users SET password_hash=?,password_salt=?,password_iterations=100000,status='active',updated_at=? WHERE id=? AND role='admin'")
-              .bind(hash, salt, new Date().toISOString(), existing.id),
+            env.DB.prepare("UPDATE users SET password_hash=?,password_salt=?,password_iterations=?,status='active',updated_at=? WHERE id=? AND role='admin'")
+              .bind(hash, salt, ADMIN_PASSWORD_ITERATIONS, new Date().toISOString(), existing.id),
             env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(existing.id),
           ]);
           if ((result[0]?.meta?.changes ?? 0) < 1) {
