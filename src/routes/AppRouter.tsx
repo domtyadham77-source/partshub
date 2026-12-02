@@ -66,12 +66,12 @@ export default function AppRouter() {
   <Route path="/merchant/orders" element={<RequireAuth roles={["merchant"]}><MerchantOrdersPage/></RequireAuth>}/>
   <Route path="/merchant/profile" element={<RequireAuth roles={["merchant"]}><MerchantProfilePage/></RequireAuth>}/>
   <Route path="/notifications" element={<RequireAuth><NotificationsPage/></RequireAuth>}/>
-  <Route path="/favorites" element={<FavoritesPage/>}/>
-  <Route path="/cart" element={<RequireAuth><CartPage/></RequireAuth>}/>
-  <Route path="/checkout" element={<RequireAuth><CheckoutPage/></RequireAuth>}/>
-  <Route path="/orders" element={<RequireAuth><OrdersPage/></RequireAuth>}/>
-  <Route path="/orders/:id" element={<RequireAuth><OrderDetailsPage/></RequireAuth>}/>
-  <Route path="/support" element={<RequireAuth><SupportPage/></RequireAuth>}/>
+  <Route path="/favorites" element={<RequireAuth roles={["customer","merchant"]}><FavoritesPage/></RequireAuth>}/>
+  <Route path="/cart" element={<RequireAuth roles={["customer","merchant"]}><CartPage/></RequireAuth>}/>
+  <Route path="/checkout" element={<RequireAuth roles={["customer","merchant"]}><CheckoutPage/></RequireAuth>}/>
+  <Route path="/orders" element={<RequireAuth roles={["customer","merchant"]}><OrdersPage/></RequireAuth>}/>
+  <Route path="/orders/:id" element={<RequireAuth roles={["customer","merchant"]}><OrderDetailsPage/></RequireAuth>}/>
+  <Route path="/support" element={<RequireAuth roles={["customer","merchant"]}><SupportPage/></RequireAuth>}/>
   <Route path="*" element={<MainLayout><NotFoundPage/></MainLayout>}/>
  </Routes>;
 }
