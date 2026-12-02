@@ -445,6 +445,7 @@ const translations:Record<string,{en:string;ar:string}>={
  "Unable to update merchant status.":{en:"Unable to update merchant status.",ar:"تعذر تحديث حالة التاجر."},
  "Cropped image must be 1 MB or less.":{en:"Cropped image must be 1 MB or less.",ar:"يجب ألا يتجاوز حجم الصورة بعد القص 1 ميجابايت."},
  "Unable to create your account. Please try again.":{en:"Unable to create your account. Please try again.",ar:"تعذر إنشاء حسابك. حاول مرة أخرى."},
+ "Loading...":{en:"Loading...",ar:"جارٍ التحميل..."},
 };
 type LanguageContextValue={language:Language;direction:"ltr"|"rtl";setLanguage:(language:Language)=>void;t:(value:string)=>string};
 const LanguageContext=createContext<LanguageContextValue|null>(null);
