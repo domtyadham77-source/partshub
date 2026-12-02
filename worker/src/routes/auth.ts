@@ -149,6 +149,31 @@ async function ensureAuthSchema(env: Env) {
     "ALTER TABLE merchant_profiles ADD COLUMN area TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE merchant_profiles ADD COLUMN address_line TEXT NOT NULL DEFAULT ''"
   ]) { try { await env.DB.prepare(statement).run(); } catch { /* Column already exists. */ } }
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS products (
+    id TEXT PRIMARY KEY,
+    merchant_id TEXT NOT NULL REFERENCES merchant_profiles(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL CHECK(category IN ('car_parts','motorcycle_parts','workshop')),
+    fitment TEXT NOT NULL DEFAULT '',
+    sku TEXT,
+    description TEXT NOT NULL DEFAULT '',
+    price_piasters INTEGER NOT NULL CHECK(price_piasters > 0),
+    stock_quantity INTEGER NOT NULL DEFAULT 0 CHECK(stock_quantity >= 0),
+    status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','active','archived')),
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  )`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS product_images (
+    id TEXT PRIMARY KEY,
+    product_id TEXT NOT NULL UNIQUE REFERENCES products(id) ON DELETE CASCADE,
+    content_type TEXT NOT NULL CHECK(content_type IN ('image/jpeg','image/png','image/webp')),
+    byte_size INTEGER NOT NULL CHECK(byte_size > 0 AND byte_size <= 1000000),
+    image_data BLOB NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  )`).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_products_status_category ON products(status,category)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_products_merchant ON products(merchant_id,status)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_product_images_product ON product_images(product_id)").run();
 }
 
 /** Handles the authentication endpoints. Returns null when the request belongs to another route. */
