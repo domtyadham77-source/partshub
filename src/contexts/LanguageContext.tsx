@@ -430,6 +430,14 @@ const translations:Record<string,{en:string;ar:string}>={
  "Related listings":{en:"Related listings",ar:"منتجات مشابهة"},
  "Close dialog":{en:"Close dialog",ar:"إغلاق النافذة"},
  "Dismiss notification":{en:"Dismiss notification",ar:"إخفاء الإشعار"},
+ "JPG, PNG or WebP · Max":{en:"JPG, PNG or WebP · Max",ar:"JPG أو PNG أو WebP · الحد الأقصى"},
+ "Unable to read this image.":{en:"Unable to read this image.",ar:"تعذر قراءة الصورة."},
+ "Image editing is not supported in this browser.":{en:"Image editing is not supported in this browser.",ar:"تعديل الصور غير مدعوم في هذا المتصفح."},
+ "Unable to create the cropped image.":{en:"Unable to create the cropped image.",ar:"تعذر إنشاء الصورة بعد القص."},
+ "Unable to export the edited image.":{en:"Unable to export the edited image.",ar:"تعذر تصدير الصورة المعدّلة."},
+ "Unable to create the cropped image":{en:"Unable to create the cropped image",ar:"تعذر إنشاء الصورة بعد القص"},
+ "Remembered it?":{en:"Remembered it?",ar:"تذكرت كلمة المرور؟"},
+ "you@example.com":{en:"you@example.com",ar:"you@example.com"},
 };
 type LanguageContextValue={language:Language;direction:"ltr"|"rtl";setLanguage:(language:Language)=>void;t:(value:string)=>string};
 const LanguageContext=createContext<LanguageContextValue|null>(null);
