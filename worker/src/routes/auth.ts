@@ -30,7 +30,7 @@ function randomToken(bytes = 32) {
 async function digest(value: string) {
   return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
 }
-async function passwordHash(password: string, salt: string, iterations = 310000) {
+async function passwordHash(password: string, salt: string, iterations = 100000) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({
     name: "PBKDF2",
@@ -105,7 +105,7 @@ async function ensureAuthSchema(env: Env) {
     status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','pending','suspended')),
     password_hash TEXT NOT NULL,
     password_salt TEXT NOT NULL,
-    password_iterations INTEGER NOT NULL DEFAULT 310000,
+    password_iterations INTEGER NOT NULL DEFAULT 100000,
     email_verified_at TEXT,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
@@ -196,7 +196,7 @@ export async function handleAuthRoute(request: Request, env: Env): Promise<Respo
         const salt = randomToken(16);
         const hash = await passwordHash(password, salt);
         try {
-          await env.DB.prepare("INSERT INTO users(id,full_name,email,phone,role,status,password_hash,password_salt,password_iterations) VALUES(?,?,?,NULL,'admin','active',?,?,310000)")
+          await env.DB.prepare("INSERT INTO users(id,full_name,email,phone,role,status,password_hash,password_salt,password_iterations) VALUES(?,?,?,NULL,'admin','active',?,?,100000)")
             .bind(userId, "Parts Hub Administrator", configuredEmail, hash, salt).run();
         } catch (error) {
           console.error("admin_bootstrap_failed", error);
@@ -206,7 +206,7 @@ export async function handleAuthRoute(request: Request, env: Env): Promise<Respo
         stage = "validate_stored_admin_credential";
         const storedSalt = typeof existing.password_salt === "string" ? existing.password_salt : "";
         const storedHash = typeof existing.password_hash === "string" ? existing.password_hash : "";
-        const storedIterations = Number(existing.password_iterations) || 310000;
+        const storedIterations = Number(existing.password_iterations) || 100000;
         const validStoredCredential = /^[a-f0-9]{32}$/i.test(storedSalt)
           && /^[a-f0-9]{64}$/i.test(storedHash)
           && Number.isInteger(storedIterations)
@@ -230,7 +230,7 @@ export async function handleAuthRoute(request: Request, env: Env): Promise<Respo
           const salt = randomToken(16);
           const hash = await passwordHash(password, salt);
           const result = await env.DB.batch([
-            env.DB.prepare("UPDATE users SET password_hash=?,password_salt=?,password_iterations=310000,status='active',updated_at=? WHERE id=? AND role='admin'")
+            env.DB.prepare("UPDATE users SET password_hash=?,password_salt=?,password_iterations=100000,status='active',updated_at=? WHERE id=? AND role='admin'")
               .bind(hash, salt, new Date().toISOString(), existing.id),
             env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(existing.id),
           ]);
