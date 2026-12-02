@@ -478,7 +478,7 @@ const translations:Record<string,{en:string;ar:string}>={
 };
 type LanguageContextValue={language:Language;direction:"ltr"|"rtl";setLanguage:(language:Language)=>void;t:(value:string)=>string};
 const LanguageContext=createContext<LanguageContextValue|null>(null);
-const fallbackLanguage:LanguageContextValue={language:"ar",direction:"rtl",setLanguage:()=>{},t:(key:string)=>translations[key]?.ar??key};
+const fallbackLanguage:LanguageContextValue={language:"en",direction:"ltr",setLanguage:()=>{},t:(key:string)=>translations[key]?.en??key};
 export function LanguageProvider({children}:{children:ReactNode}){
  const [language,setLanguageState]=useState<Language>(()=>{try{return localStorage.getItem("partshub-language")==="en"?"en":"ar"}catch{return"ar"}});
  const setLanguage=(value:Language)=>{setLanguageState(value);try{localStorage.setItem("partshub-language",value)}catch{}};
