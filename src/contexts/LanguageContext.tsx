@@ -395,6 +395,14 @@ const translations:Record<string,{en:string;ar:string}>={
  "to cart":{en:"to cart",ar:"إلى السلة"},
  "Out of stock":{en:"Out of stock",ar:"غير متوفر"},
  "Search products":{en:"Search products",ar:"ابحث عن المنتجات"},
+ "Parts Hub home":{en:"Parts Hub home",ar:"الصفحة الرئيسية لبارتس هَب"},
+ "items":{en:"items",ar:"منتجات"},
+ "unread notifications":{en:"unread notifications",ar:"إشعارات غير مقروءة"},
+ "Close menu":{en:"Close menu",ar:"إغلاق القائمة"},
+ "Open menu":{en:"Open menu",ar:"فتح القائمة"},
+ "Site menu":{en:"Site menu",ar:"قائمة الموقع"},
+ "Switch to Arabic":{en:"Switch to Arabic",ar:"التبديل إلى العربية"},
+ "Switch to English":{en:"Switch to English",ar:"التبديل إلى الإنجليزية"},
 };
 type LanguageContextValue={language:Language;direction:"ltr"|"rtl";setLanguage:(language:Language)=>void;t:(value:string)=>string};
 const LanguageContext=createContext<LanguageContextValue|null>(null);
