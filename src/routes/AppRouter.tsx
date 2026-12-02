@@ -9,6 +9,9 @@ import NotFoundPage from "../pages/NotFoundPage";
 import Badge from "../components/ui/Badge";
 import AdminEntryPage from "../pages/AdminEntryPage";
 import AccountPage from "../pages/AccountPage";
+import LoginPage from "../pages/LoginPage";
+import RegisterPage from "../pages/RegisterPage";
+import ForgotPasswordPage from "../pages/ForgotPasswordPage";
 import SettingsPage from "../pages/SettingsPage";
 import RequireAuth from "../components/auth/RequireAuth";
 import MerchantDashboardPage from "../pages/MerchantDashboardPage";
@@ -39,7 +42,7 @@ function InfoPage({ title, description, links = [] }: { title: string; descripti
 
 export default function AppRouter() {
  const adminEntryPath = routes.admin !== "/" && routes.admin !== "/admin" && !routes.admin.startsWith("/admin/") && !routes.admin.startsWith("/api/") ? routes.admin : null;
- const authEntryTarget = adminEntryPath || "/";
+
  return <Routes>
   <Route path="/" element={<App/>}/>
   <Route path="/cars" element={<CatalogPage initialCategory="Car parts"/>}/>
@@ -47,9 +50,9 @@ export default function AppRouter() {
   <Route path="/products/:id" element={<ProductDetailsPage/>}/>
   <Route path="/workshops" element={<WorkshopsPage/>}/>
   <Route path="/sell" element={<InfoPage title="Sell with Parts Hub" description="A dedicated seller workspace is planned for merchant onboarding, inventory, pricing, and order management."/>}/>
-  <Route path="/login" element={<Navigate to={authEntryTarget} replace/>}/>
-  <Route path="/register" element={<Navigate to={authEntryTarget} replace/>}/>
-  <Route path="/forgot-password" element={<Navigate to={authEntryTarget} replace/>}/>
+  <Route path="/login" element={<LoginPage/>}/>
+  <Route path="/register" element={<RegisterPage/>}/>
+  <Route path="/forgot-password" element={<ForgotPasswordPage/>}/>
   <Route path="/account" element={<AccountPage/>}/>
   <Route path="/settings" element={<RequireAuth><SettingsPage/></RequireAuth>}/>
   <Route path="/merchant" element={<RequireAuth roles={["merchant"]}><MerchantDashboardPage/></RequireAuth>}/>
