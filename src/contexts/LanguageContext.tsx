@@ -105,17 +105,13 @@ const translations:Record<string,{en:string;ar:string}>={
  "Unable to save profile.":{en:"Unable to save profile.",ar:"تعذر حفظ الملف الشخصي."},
  "Your draft was saved, but the image could not be uploaded: ":{en:"Your draft was saved, but the image could not be uploaded: ",ar:"تم حفظ المسودة، لكن تعذر رفع الصورة: "},
  "Please try again.":{en:"Please try again.",ar:"حاول مرة أخرى."},
- "Product name":{en:"Product name",ar:"اسم المنتج"},
  "e.g. Ceramic brake pads":{en:"e.g. Ceramic brake pads",ar:"مثال: تيل فرامل سيراميك"},
  "Make, model, year or universal":{en:"Make, model, year or universal",ar:"الماركة والموديل والسنة أو مناسب للجميع"},
- "Car parts":{en:"Car parts",ar:"قطع غيار السيارات"},
  "Motorcycle parts":{en:"Motorcycle parts",ar:"قطع غيار الموتوسيكلات"},
  "Workshop supplies":{en:"Workshop supplies",ar:"مستلزمات الورش"},
- "Close form":{en:"Close form",ar:"إغلاق النموذج"},
  "Draft":{en:"Draft",ar:"مسودة"},
  "draft":{en:"draft",ar:"مسودة"},
  "archived":{en:"archived",ar:"مؤرشف"},
- "Store profile saved.":{en:"Store profile saved.",ar:"تم حفظ ملف المتجر."},
 };
 type LanguageContextValue={language:Language;direction:"ltr"|"rtl";setLanguage:(language:Language)=>void;t:(value:string)=>string};
 const LanguageContext=createContext<LanguageContextValue|null>(null);
