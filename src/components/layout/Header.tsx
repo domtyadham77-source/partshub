@@ -17,7 +17,7 @@ export default function Header(){
  const languageLabel=language==="en"?"AR":"EN";
  return <header className="shared-header">
   <Link className="brand" to="/" aria-label="Parts Hub home" onClick={close}><img className="brand-logo" src="/brand/parts-hub-wordmark.png" alt="Parts Hub"/></Link>
-  <nav className="shared-desktop-nav" aria-label="Main navigation"><NavLink to="/cars">{t("Car parts")}</NavLink><NavLink to="/motorcycles">{t("Motorcycles")}</NavLink><NavLink to="/workshops">{t("Workshops")}</NavLink><NavLink to="/sell">{t("Sell with us")}</NavLink></nav>
+  {user?.role!=="admin"&&<nav className="shared-desktop-nav" aria-label="Main navigation"><NavLink to="/cars">{t("Car parts")}</NavLink><NavLink to="/motorcycles">{t("Motorcycles")}</NavLink><NavLink to="/workshops">{t("Workshops")}</NavLink><NavLink to="/sell">{t("Sell with us")}</NavLink></nav>}
   <div className="shared-header-actions">
    <button type="button" className="language-toggle language-toggle-compact" onClick={()=>setLanguage(language==="en"?"ar":"en")} aria-label={language==="en"?"Switch to Arabic":"Switch to English"}>{languageLabel}</button>
    {!loading&&user&&user.role!=="admin"&&<><Link className="header-icon-button" to="/favorites" aria-label="Saved parts"><Heart size={18}/></Link><Link className="header-icon-button" to="/cart" aria-label={`Shopping cart, ${count} items`}><ShoppingCart size={18}/>{count>0&&<b>{count}</b>}</Link><Link className="header-icon-button" to="/notifications" aria-label={`${unreadCount} unread notifications`}><Bell size={18}/>{unreadCount>0&&<b>{unreadCount}</b>}</Link></>}
