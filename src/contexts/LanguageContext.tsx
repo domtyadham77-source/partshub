@@ -443,6 +443,7 @@ const translations:Record<string,{en:string;ar:string}>={
  "workshop":{en:"workshop",ar:"مستلزمات الورش"},
  "Unable to load merchant applications.":{en:"Unable to load merchant applications.",ar:"تعذر تحميل طلبات التجار."},
  "Unable to update merchant status.":{en:"Unable to update merchant status.",ar:"تعذر تحديث حالة التاجر."},
+ "Cropped image must be 1 MB or less.":{en:"Cropped image must be 1 MB or less.",ar:"يجب ألا يتجاوز حجم الصورة بعد القص 1 ميجابايت."},
 };
 type LanguageContextValue={language:Language;direction:"ltr"|"rtl";setLanguage:(language:Language)=>void;t:(value:string)=>string};
 const LanguageContext=createContext<LanguageContextValue|null>(null);
