@@ -112,6 +112,12 @@ const translations:Record<string,{en:string;ar:string}>={
  "Draft":{en:"Draft",ar:"مسودة"},
  "draft":{en:"draft",ar:"مسودة"},
  "archived":{en:"archived",ar:"مؤرشف"},
+ "PARTS HUB CATALOG":{en:"PARTS HUB CATALOG",ar:"كتالوج بارتس هَب"},
+ "listings":{en:"listings",ar:"المنتجات المعروضة"},
+ "Signing in…":{en:"Signing in…",ar:"جارٍ تسجيل الدخول…"},
+ "Refresh listings":{en:"Refresh listings",ar:"تحديث المنتجات"},
+ "e.g. Cairo":{en:"e.g. Cairo",ar:"مثال: القاهرة"},
+ "e.g. Nasr City":{en:"e.g. Nasr City",ar:"مثال: مدينة نصر"},
 };
 type LanguageContextValue={language:Language;direction:"ltr"|"rtl";setLanguage:(language:Language)=>void;t:(value:string)=>string};
 const LanguageContext=createContext<LanguageContextValue|null>(null);
