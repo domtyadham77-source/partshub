@@ -332,6 +332,22 @@ const translations:Record<string,{en:string;ar:string}>={
  "404 / PAGE NOT FOUND":{en:"404 / PAGE NOT FOUND",ar:"404 / الصفحة غير موجودة"},
  "This road ends here.":{en:"This road ends here.",ar:"الطريق ينتهي هنا."},
  "The page may have moved, or the link may be incorrect.":{en:"The page may have moved, or the link may be incorrect.",ar:"ربما تم نقل الصفحة أو أن الرابط غير صحيح."},
+ "info":{en:"info",ar:"معلومات"},
+ "success":{en:"success",ar:"نجاح"},
+ "warning":{en:"warning",ar:"تحذير"},
+ "order":{en:"order",ar:"طلب"},
+ "account":{en:"account",ar:"حساب"},
+ "payment":{en:"payment",ar:"دفع"},
+ "delivery":{en:"delivery",ar:"توصيل"},
+ "product":{en:"product",ar:"منتج"},
+ "other":{en:"other",ar:"أخرى"},
+ "parts_store":{en:"parts_store",ar:"متجر قطع غيار"},
+ "garage":{en:"garage",ar:"جراج / ورشة"},
+ "maintenance_center":{en:"maintenance_center",ar:"مركز صيانة"},
+ "motorcycle_workshop":{en:"motorcycle_workshop",ar:"ورشة موتوسيكلات"},
+ "parts store":{en:"parts store",ar:"متجر قطع غيار"},
+ "maintenance center":{en:"maintenance center",ar:"مركز صيانة"},
+ "motorcycle workshop":{en:"motorcycle workshop",ar:"ورشة موتوسيكلات"},
 };
 type LanguageContextValue={language:Language;direction:"ltr"|"rtl";setLanguage:(language:Language)=>void;t:(value:string)=>string};
 const LanguageContext=createContext<LanguageContextValue|null>(null);
