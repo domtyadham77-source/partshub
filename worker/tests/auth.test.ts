@@ -27,21 +27,21 @@ describe("authentication middleware", () => {
 
 import { handleAuthRoute, matchesAuthRoute } from "../src/routes/auth";
 
-describe("single administrator authentication policy", () => {
-  it("rejects public registration before any database write", async () => {
+describe("administrator and customer authentication policy", () => {
+  it("rejects invalid public registration without creating a user", async () => {
     const { db, calls } = createMockD1Database();
-    const response = await handleAuthRoute(new Request("https://api.partshub.test/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fullName: "Intruder", email: "intruder@example.test", password: "LongPassword123!" }) }), { DB: db });
+    const response = await handleAuthRoute(new Request("https://api.partshub.test/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fullName: "Intruder", email: "intruder@example.test", password: "LongPassword123!", role: "admin" }) }), { DB: db });
     expect(matchesAuthRoute("/api/auth/register", "POST")).toBe(true);
-    expect(response?.status).toBe(403);
-    await expect(response?.json()).resolves.toMatchObject({ error: { code: "REGISTRATION_DISABLED" } });
-    expect(calls).toHaveLength(0);
+    expect(response?.status).toBe(422);
+    await expect(response?.json()).resolves.toMatchObject({ error: { code: "INVALID_REGISTRATION" } });
+    expect(calls.some(call => call.sql.includes("INSERT INTO users"))).toBe(false);
   });
   it("requires Cloudflare administrator secrets before allowing sign-in", async () => {
     const { db, calls } = createMockD1Database();
     const response = await handleAuthRoute(new Request("https://api.partshub.test/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: "123" }) }), { DB: db as any });
     expect(response?.status).toBe(503);
     await expect(response?.json()).resolves.toMatchObject({ error: { code: "ADMIN_LOGIN_NOT_CONFIGURED" } });
-    expect(calls).toHaveLength(0);
+    expect(calls.some(call => call.sql.includes("INSERT INTO users"))).toBe(false);
   });
 });
 
