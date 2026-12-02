@@ -1,4 +1,5 @@
 import type { Env } from "../index";
+import {ensureAuthSchema} from "./auth";
 type User={id:string;fullName:string;email:string;phone:string|null;role:"customer"|"merchant"|"admin";status:"active"|"pending"|"suspended";createdAt:string};
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 const fail=(status:number,code:string,message:string)=>json({error:{code,message}},status);
@@ -8,6 +9,7 @@ async function readUser(request:Request,env:Env):Promise<User|null>{const token=
 function publicProduct(row:any){return{id:row.id,name:row.name,category:row.category,fitment:row.fitment,sku:row.sku,description:row.description,pricePiasters:row.price_piasters,stockQuantity:row.stock_quantity,status:row.status,seller:row.store_name,imageUrl:row.image_id?"/api/images/"+row.image_id:null,createdAt:row.created_at};}
 export function matchesProductsRoute(path:string,method:string){return (path==="/api/products"||path.startsWith("/api/products/"))&&method==="GET"||path==="/api/workshops"&&method==="GET";}
 export async function handleProductsRoute(request:Request,env:Env):Promise<Response|null>{const url=new URL(request.url);if(!matchesProductsRoute(url.pathname,request.method))return null;
+await ensureAuthSchema(env);
 if(url.pathname==="/api/workshops"&&request.method==="GET"){
   const city=(url.searchParams.get("city")||"").trim().slice(0,80),type=url.searchParams.get("type")||"";const types=["garage","maintenance_center","motorcycle_workshop"];if(type&&!types.includes(type))return fail(400,"INVALID_WORKSHOP_TYPE","Choose a valid provider type.");
   let sql="SELECT m.id,m.store_name,m.description,m.contact_phone,m.business_type,m.city,m.area,m.address_line FROM merchant_profiles m JOIN users u ON u.id=m.user_id WHERE m.status='active' AND u.status='active' AND m.business_type IN ('garage','maintenance_center','motorcycle_workshop')";const values:string[]=[];if(city){sql+=" AND m.city LIKE ?";values.push("%"+city+"%");}if(type){sql+=" AND m.business_type=?";values.push(type);}sql+=" ORDER BY m.store_name ASC LIMIT 100";const rows=await env.DB.prepare(sql).bind(...values).all<any>();return json({data:{items:rows.results||[]}});
