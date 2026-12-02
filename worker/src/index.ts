@@ -62,6 +62,7 @@ async function handle(request:Request,env:Env):Promise<Response>{
    const ordersResponse=await handleOrdersRoute(request,env);if(ordersResponse)return ordersResponse;
   const notificationsResponse=await handleNotificationsRoute(request,env);if(notificationsResponse)return notificationsResponse;
   const supportResponse=await handleSupportRoute(request,env);if(supportResponse)return supportResponse;
+  const vehiclesResponse=await handleVehiclesRoute(request,env);if(vehiclesResponse)return vehiclesResponse;
   const adminResponse=await handleAdminRoute(request,env);if(adminResponse)return adminResponse;
   const merchantResponse=await handleMerchantRoute(request,env);if(merchantResponse)return merchantResponse;
   const uploadsResponse=await handleUploadsRoute(request,env);if(uploadsResponse)return uploadsResponse;
@@ -73,7 +74,6 @@ async function handle(request:Request,env:Env):Promise<Response>{
   const categoriesResponse=await handleCategoriesRoute(request,env);if(categoriesResponse)return categoriesResponse;
   const searchResponse=await handleSearchRoute(request,env);if(searchResponse)return searchResponse;
   const usersResponse=await handleUsersRoute(request,env);if(usersResponse)return usersResponse;
-  const vehiclesResponse=await handleVehiclesRoute(request,env);if(vehiclesResponse)return vehiclesResponse;
   const authResponse = await handleAuthRoute(request, env);
  if (authResponse) return authResponse;
  if (request.method !== "POST") return fail(405, "METHOD_NOT_ALLOWED", "Method not allowed.");
