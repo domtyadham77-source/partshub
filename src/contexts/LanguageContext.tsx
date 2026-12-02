@@ -78,7 +78,7 @@ const translations:Record<string,{en:string;ar:string}>={
  "Store profile saved.":{en:"Store profile saved.",ar:"تم حفظ ملف المتجر."},
  "Your full name":{en:"Your full name",ar:"اسمك بالكامل"},
  "Create a strong password":{en:"Create a strong password",ar:"أنشئ كلمة مرور قوية"},
- "Back to marketplace":{en:"Back to marketplace",ar:"العودة إلى السوق"},
+ 
  "Loading your account…":{en:"Loading your account…",ar:"جارٍ تحميل حسابك…"},
  "Sign in to continue.":{en:"Sign in to continue.",ar:"سجّل الدخول للمتابعة."},
  "Your profile and orders are available after signing in.":{en:"Your profile and orders are available after signing in.",ar:"يمكنك الوصول إلى ملفك الشخصي وطلباتك بعد تسجيل الدخول."},
@@ -107,7 +107,7 @@ const translations:Record<string,{en:string;ar:string}>={
  "Please try again.":{en:"Please try again.",ar:"حاول مرة أخرى."},
  "e.g. Ceramic brake pads":{en:"e.g. Ceramic brake pads",ar:"مثال: تيل فرامل سيراميك"},
  "Make, model, year or universal":{en:"Make, model, year or universal",ar:"الماركة والموديل والسنة أو مناسب للجميع"},
- "Motorcycle parts":{en:"Motorcycle parts",ar:"قطع غيار الموتوسيكلات"},
+ 
  "Workshop supplies":{en:"Workshop supplies",ar:"مستلزمات الورش"},
  "Draft":{en:"Draft",ar:"مسودة"},
  "draft":{en:"draft",ar:"مسودة"},
