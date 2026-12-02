@@ -475,6 +475,9 @@ const translations:Record<string,{en:string;ar:string}>={
  "Electric car":{en:"Electric car",ar:"سيارة كهربائية"},
  "Motorcycle on the road":{en:"Motorcycle on the road",ar:"موتوسيكل على الطريق"},
  "Marketplace benefits":{en:"Marketplace benefits",ar:"مزايا السوق"},
+ "The marketplace database is not connected in this environment.":{en:"The marketplace database is not connected in this environment.",ar:"قاعدة بيانات السوق غير مربوطة في بيئة المعاينة."},
+ "The product catalog database is not ready. Check the D1 binding and migrations.":{en:"The product catalog database is not ready. Check the D1 binding and migrations.",ar:"قاعدة بيانات كتالوج المنتجات غير جاهزة. تحقق من ربط D1 وتطبيق الترحيلات."},
+ "Unable to load listings.":{en:"Unable to load listings.",ar:"تعذر تحميل المنتجات المعروضة."},
 };
 type LanguageContextValue={language:Language;direction:"ltr"|"rtl";setLanguage:(language:Language)=>void;t:(value:string)=>string};
 const LanguageContext=createContext<LanguageContextValue|null>(null);
