@@ -449,7 +449,7 @@ const translations:Record<string,{en:string;ar:string}>={
 type LanguageContextValue={language:Language;direction:"ltr"|"rtl";setLanguage:(language:Language)=>void;t:(value:string)=>string};
 const LanguageContext=createContext<LanguageContextValue|null>(null);
 export function LanguageProvider({children}:{children:ReactNode}){
- const [language,setLanguageState]=useState<Language>(()=>{try{return localStorage.getItem("partshub-language")==="en"?"en":"ar"}catch{return"en"}});
+ const [language,setLanguageState]=useState<Language>(()=>{try{return localStorage.getItem("partshub-language")==="en"?"en":"ar"}catch{return"ar"}});
  const setLanguage=(value:Language)=>{setLanguageState(value);try{localStorage.setItem("partshub-language",value)}catch{}};
  useEffect(()=>{document.documentElement.lang=language;document.documentElement.dir=language==="ar"?"rtl":"ltr";document.body.dataset.language=language},[language]);
  const value=useMemo(()=>({language,direction:language==="ar"?"rtl" as const:"ltr" as const,setLanguage,t:(key:string)=>translations[key]?.[language]??key}),[language]);
