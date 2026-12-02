@@ -6,7 +6,6 @@ import CartPage from "../pages/CartPage";
 import FavoritesPage from "../pages/FavoritesPage";
 import MainLayout from "../components/layout/MainLayout";
 import NotFoundPage from "../pages/NotFoundPage";
-import Badge from "../components/ui/Badge";
 import AdminEntryPage from "../pages/AdminEntryPage";
 import AccountPage from "../pages/AccountPage";
 import LoginPage from "../pages/LoginPage";
@@ -35,10 +34,6 @@ import OrderDetailsPage from "../pages/OrderDetailsPage";
 import MerchantOrdersPage from "../pages/MerchantOrdersPage";
 import MerchantProfilePage from "../pages/MerchantProfilePage";
 import { routes } from "../config/routes";
-
-function InfoPage({ title, description, links = [] }: { title: string; description: string; links?: { label: string; to: string }[] }) {
-  return <MainLayout><section className="route-panel"><Badge>PARTS HUB PREVIEW</Badge><h1>{title}</h1><p>{description}</p><div className="route-links">{links.map(link => <a key={link.to} href={link.to}>{link.label} <span>↗</span></a>)}</div><p className="route-note">This section is being built. No orders, payments, or account changes are processed here yet.</p></section></MainLayout>;
-}
 
 export default function AppRouter() {
  const adminEntryPath = routes.admin !== "/" && routes.admin !== "/admin" && !routes.admin.startsWith("/admin/") && !routes.admin.startsWith("/api/") ? routes.admin : null;
