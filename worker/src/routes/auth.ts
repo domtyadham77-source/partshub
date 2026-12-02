@@ -171,8 +171,10 @@ async function ensureAuthSchema(env: Env) {
     image_data BLOB NOT NULL,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
   )`).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_merchant_profiles_status ON merchant_profiles(status)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_products_status_category ON products(status,category)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_products_merchant ON products(merchant_id,status)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_products_search_name ON products(name)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_product_images_product ON product_images(product_id)").run();
 }
 
