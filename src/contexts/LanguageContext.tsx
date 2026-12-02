@@ -438,6 +438,11 @@ const translations:Record<string,{en:string;ar:string}>={
  "Unable to create the cropped image":{en:"Unable to create the cropped image",ar:"تعذر إنشاء الصورة بعد القص"},
  "Remembered it?":{en:"Remembered it?",ar:"تذكرت كلمة المرور؟"},
  "you@example.com":{en:"you@example.com",ar:"you@example.com"},
+ "car_parts":{en:"car_parts",ar:"قطع غيار السيارات"},
+ "motorcycle_parts":{en:"motorcycle_parts",ar:"قطع غيار الموتوسيكلات"},
+ "workshop":{en:"workshop",ar:"مستلزمات الورش"},
+ "Unable to load merchant applications.":{en:"Unable to load merchant applications.",ar:"تعذر تحميل طلبات التجار."},
+ "Unable to update merchant status.":{en:"Unable to update merchant status.",ar:"تعذر تحديث حالة التاجر."},
 };
 type LanguageContextValue={language:Language;direction:"ltr"|"rtl";setLanguage:(language:Language)=>void;t:(value:string)=>string};
 const LanguageContext=createContext<LanguageContextValue|null>(null);
