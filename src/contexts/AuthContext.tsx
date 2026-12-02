@@ -7,7 +7,7 @@ export function AuthProvider({children}:{children:ReactNode}){
  const [user,setUser]=useState<User|null>(null);const [loading,setLoading]=useState(true);
  const refresh=useCallback(async()=>{try{const result=await authService.me();setUser(result.user)}catch{setUser(null)}finally{setLoading(false)}},[]);
  useEffect(()=>{void refresh()},[refresh]);
- const adminLogin=useCallback(async(password:string)=>{const result=await authService.login(password);setUser(result.user)},[]);
+ const adminLogin=useCallback(async(password:string)=>{const result=await authService.adminLogin(password);setUser(result.user)},[]);
  const login=useCallback(async(email:string,password:string)=>{const result=await authService.login(email,password);setUser(result.user);return result.user},[]);
  const register=useCallback(async(input:RegisterInput)=>{const result=await authService.register(input);setUser(result.user)},[]);
  const logout=useCallback(async()=>{try{await authService.logout()}finally{setUser(null)}},[]);
