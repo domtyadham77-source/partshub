@@ -243,6 +243,17 @@ const translations:Record<string,{en:string;ar:string}>={
  "Parts and accessories for road and sport motorcycles.":{en:"Parts and accessories for road and sport motorcycles.",ar:"قطع غيار وإكسسوارات موتوسيكلات الطرق والرياضة."},
  "Consumables and equipment used by garages and service centers.":{en:"Consumables and equipment used by garages and service centers.",ar:"المستهلكات والمعدات المستخدمة في الجراجات ومراكز الخدمة."},
  "Suspend account for":{en:"Suspend account for",ar:"إيقاف حساب"},
+ "open":{en:"open",ar:"مفتوح"},
+ "in_progress":{en:"in_progress",ar:"قيد التنفيذ"},
+ "resolved":{en:"resolved",ar:"تم الحل"},
+ "closed":{en:"closed",ar:"مغلق"},
+ "rejected":{en:"rejected",ar:"مرفوض"},
+ "accepted":{en:"accepted",ar:"مقبول"},
+ "processing":{en:"processing",ar:"قيد التجهيز"},
+ "shipped":{en:"shipped",ar:"تم الشحن"},
+ "delivered":{en:"delivered",ar:"تم التسليم"},
+ "cancelled":{en:"cancelled",ar:"ملغي"},
+ "Unable to load admin overview.":{en:"Unable to load admin overview.",ar:"تعذر تحميل نظرة عامة على لوحة الأدمن."},
 };
 type LanguageContextValue={language:Language;direction:"ltr"|"rtl";setLanguage:(language:Language)=>void;t:(value:string)=>string};
 const LanguageContext=createContext<LanguageContextValue|null>(null);
