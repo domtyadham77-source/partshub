@@ -160,6 +160,10 @@ export async function handleAuthRoute(request: Request, env: Env): Promise<Respo
   if (!env?.DB || typeof env.DB.prepare !== "function") {
     return fail(503, "DATABASE_NOT_CONFIGURED", "Administrator database connection is not configured.");
   }
+  if(url.pathname==="/api/auth/login"&&(!env.ADMIN_EMAIL||!env.ADMIN_PASSWORD)){
+    const earlyBody=await request.clone().json().catch(()=>null) as any;
+    if(typeof earlyBody?.email!=="string")return fail(503,"ADMIN_LOGIN_NOT_CONFIGURED","Administrator sign-in is not configured yet.");
+  }
   try {
     await ensureAuthSchema(env);
   } catch (error) {
