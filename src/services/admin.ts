@@ -1,3 +1,4 @@
+import type { VehicleCatalog } from "./vehicleCatalog";
 import { apiRequest } from "./api";
 export type AdminMerchant={id:string;store_name:string;description:string;contact_phone:string|null;business_type:string;city:string;area:string;status:string;created_at:string;full_name:string;email:string};
 export const adminService={
@@ -10,4 +11,7 @@ export const adminService={
  users:(q="")=>apiRequest<{items:Array<{id:string;full_name:string;email:string;phone:string|null;role:string;status:string;created_at:string}>}>(`/admin/users?q=${encodeURIComponent(q)}`),
  setUserStatus:(id:string,status:"active"|"suspended")=>apiRequest<{success:true;status:string}>(`/admin/users/${encodeURIComponent(id)}`,{method:"POST",body:{status}}),
  orders:(status="")=>apiRequest<{items:Array<{id:string;order_number:string;status:string;total_piasters:number;created_at:string;customer_name:string;store_name:string}>}>(`/admin/orders?status=${encodeURIComponent(status)}`),
+,
+ vehicleCatalog:()=>apiRequest<VehicleCatalog>("/admin/vehicle-catalog"),
+ saveVehicleCatalog:(catalog:VehicleCatalog)=>apiRequest<{success:true}>("/admin/vehicle-catalog",{method:"POST",body:catalog})
 };
