@@ -36,7 +36,7 @@ describe("single administrator authentication policy", () => {
     await expect(response?.json()).resolves.toMatchObject({ error: { code: "REGISTRATION_DISABLED" } });
     expect(calls).toHaveLength(0);
   });
-  it("requires Cloudflare administrator secrets before allowing sign-in", async () => {
+  it("keeps administrator login on the separate account authentication route", async () => {
     const { db, calls } = createMockD1Database();
     const response = await handleAuthRoute(new Request("https://api.partshub.test/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: "123" }) }), { DB: db as any });
     expect(response?.status).toBe(503);
