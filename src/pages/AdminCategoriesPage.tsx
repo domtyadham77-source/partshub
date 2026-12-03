@@ -1,9 +1,9 @@
 import {useEffect,useMemo,useState,type ChangeEvent} from "react";
-import {Plus,Save,Trash2,ImagePlus,CarFront,ChevronRight,RefreshCw,Eye,Edit3} from "lucide-react";
+import {Plus,Save,Trash2,ImagePlus,ChevronRight,RefreshCw,Edit3} from "lucide-react";
 import MainLayout from "../components/layout/MainLayout";
 import Badge from "../components/ui/Badge";
 import {adminService} from "../services/admin";
-import type {VehicleBrand,VehicleCatalog,VehicleModel} from "../services/vehicleCatalog";
+import type {VehicleCatalog,VehicleModel} from "../services/vehicleCatalog";
 import {useLanguage} from "../contexts/LanguageContext";
 
 const id=()=>crypto.randomUUID();
