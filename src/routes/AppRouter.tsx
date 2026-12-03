@@ -38,12 +38,14 @@ import OrdersPage from "../pages/OrdersPage";
 import OrderDetailsPage from "../pages/OrderDetailsPage";
 import MerchantOrdersPage from "../pages/MerchantOrdersPage";
 import MerchantProfilePage from "../pages/MerchantProfilePage";
+import { routes } from "../config/routes";
 
 function InfoPage({ title, description, links = [] }: { title: string; description: string; links?: { label: string; to: string }[] }) {
   const { t } = useLanguage();
   return <MainLayout><section className="route-panel"><Badge>{t("PARTS HUB PREVIEW")}</Badge><h1>{t(title)}</h1><p>{t(description)}</p><div className="route-links">{links.map(link => <a key={link.to} href={link.to}>{t(link.label)} <span>↗</span></a>)}</div><p className="route-note">{t("This section is being built. No orders, payments, or account changes are processed here yet.")}</p></section></MainLayout>;
 }
 export default function AppRouter() {
+ const adminEntryPath = routes.admin !== "/" && routes.admin !== "/admin" && !routes.admin.startsWith("/admin/") && !routes.admin.startsWith("/api/") ? routes.admin : null;
  return <div className="route-app-root"><Routes>
   <Route path="/" element={<App/>}/>
   <Route path="/cars" element={<CarsPage/>}/>
@@ -61,7 +63,7 @@ export default function AppRouter() {
   <Route path="/account" element={<AccountPage/>}/>
   <Route path="/settings" element={<RequireAuth><SettingsPage/></RequireAuth>}/>
   <Route path="/merchant" element={<RequireAuth roles={["merchant"]}><MerchantDashboardPage/></RequireAuth>}/>
-  <Route path="/admin" element={<AdminEntryPage/>}/>
+  {adminEntryPath && <Route path={adminEntryPath} element={<AdminEntryPage/>}/>}
   <Route path="/admin/dashboard" element={<RequireAuth roles={["admin"]}><AdminDashboardPage/></RequireAuth>}/>
   <Route path="/admin/merchants" element={<RequireAuth roles={["admin"]}><AdminMerchantsPage/></RequireAuth>}/>
   <Route path="/admin/products" element={<RequireAuth roles={["admin"]}><AdminProductsPage/></RequireAuth>}/>
