@@ -5,7 +5,6 @@ import {useLanguage} from "../../contexts/LanguageContext";
 
 type Step="brand"|"model"|"engine"|"transmission"|"review";
 type Props={onComplete?:(fitment:string)=>void;compact?:boolean};
-const label=(value:string,ar:boolean)=>ar?value:value;
 export default function VehicleSelector({onComplete,compact=false}:Props){
  const {language}=useLanguage();const ar=language==="ar";
  const [brands,setBrands]=useState<VehicleBrand[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState("");
@@ -14,7 +13,6 @@ export default function VehicleSelector({onComplete,compact=false}:Props){
  const models=useMemo(()=>brand?.models||[],[brand]);
  const reset=()=>{setBrand(null);setModel(null);setEngine(null);setTransmission(null);setStep("brand")};
  const back=()=>{if(step==="review")setStep("transmission");else if(step==="transmission")setStep("engine");else if(step==="engine")setStep("model");else if(step==="model")setStep("brand");};
- const goNext=()=>{if(step==="brand")setStep("model");else if(step==="model")setStep("engine");else if(step==="engine")setStep("transmission");else if(step==="transmission")setStep("review");};
  const chooseBrand=(item:VehicleBrand)=>{setBrand(item);setModel(null);setEngine(null);setTransmission(null);setStep("model")};
  const chooseModel=(item:VehicleModel)=>{setModel(item);setEngine(null);setTransmission(null);setStep("engine")};
  const finish=()=>{if(!brand||!model||!engine||!transmission)return;const value=[brand.name,model.name,engine.cc+" CC",transmission==="automatic"?"Automatic":"Manual"].join(" ");onComplete?.(value)};
