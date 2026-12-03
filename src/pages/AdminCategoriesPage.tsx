@@ -3,7 +3,7 @@ import {Plus,Save,Trash2,ImagePlus,ChevronRight,RefreshCw,Edit3} from "lucide-re
 import MainLayout from "../components/layout/MainLayout";
 import Badge from "../components/ui/Badge";
 import {adminService} from "../services/admin";
-import type {VehicleCatalog,VehicleModel} from "../services/vehicleCatalog";
+import type {VehicleBrand,VehicleCatalog,VehicleModel} from "../services/vehicleCatalog";
 import {useLanguage} from "../contexts/LanguageContext";
 
 const id=()=>crypto.randomUUID();
