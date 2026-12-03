@@ -13,7 +13,7 @@ function passwordHash(password:string,salt:string,iterations=310000):Promise<str
 function strongPassword(value:string){return value.length>=14&&value.length<=128&&/[a-z]/.test(value)&&/[A-Z]/.test(value)&&/[0-9]/.test(value)&&/[^A-Za-z0-9]/.test(value);}
 function randomToken(bytes=32){const data=new Uint8Array(bytes);crypto.getRandomValues(data);return [...data].map(b=>b.toString(16).padStart(2,"0")).join("");}
 function publicProduct(row:any){return{id:row.id,name:row.name,category:row.category,fitment:row.fitment,sku:row.sku,description:row.description,pricePiasters:row.price_piasters,stockQuantity:row.stock_quantity,status:row.status,seller:row.store_name,imageUrl:row.image_id?"/api/images/"+row.image_id:null,createdAt:row.created_at};}
-async function createNotification(env:Env,userId:string,title:string,message:string,type:"info"|"success"|"warning"="info",createdBy:string|null=null){try{await env.DB.prepare("INSERT INTO notifications(id,user_id,created_by,title,message,type) VALUES(?,?,NULL,?,?,?)").bind(crypto.randomUUID(),userId,title,message,type).run();}catch{/* Notification failures must not block the primary action. */}}
+async function createNotification(env:Env,userId:string,title:string,message:string,type:"info"|"success"|"warning"="info",createdBy:string|null=null){void createdBy;try{await env.DB.prepare("INSERT INTO notifications(id,user_id,created_by,title,message,type) VALUES(?,?,NULL,?,?,?)").bind(crypto.randomUUID(),userId,title,message,type).run();}catch{/* Notification failures must not block the primary action. */}}
 const requiredPermission=(path:string,method:string):string|null=>{
  if(path==="/api/admin/overview")return "dashboard.view";
  if(path==="/api/admin/users")return method==="GET"?"users.view":"users.manage";
