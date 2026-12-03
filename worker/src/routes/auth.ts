@@ -1,6 +1,7 @@
 import type { Env } from "../index";
 
 const ADMIN_PASSWORD_ITERATIONS = 100000;
+const USER_PASSWORD_ITERATIONS = 310000;
 
 type PublicUser = {
   id: string;
@@ -125,6 +126,27 @@ async function ensureAuthSchema(env: Env) {
     key_hash TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
   )`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS merchant_profiles (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    store_name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    contact_phone TEXT,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','active','rejected','suspended')),
+    business_type TEXT NOT NULL DEFAULT 'parts_store' CHECK(business_type IN ('parts_store','garage','maintenance_center','motorcycle_workshop')),
+    city TEXT NOT NULL DEFAULT '',
+    area TEXT NOT NULL DEFAULT '',
+    address_line TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  )`).run();
+  const merchantColumns=await env.DB.prepare("PRAGMA table_info(merchant_profiles)").all<any>();
+  const columnNames=new Set((merchantColumns.results||[]).map((column:any)=>String(column.name)));
+  if(!columnNames.has("business_type"))await env.DB.prepare("ALTER TABLE merchant_profiles ADD COLUMN business_type TEXT NOT NULL DEFAULT 'parts_store'").run();
+  if(!columnNames.has("city"))await env.DB.prepare("ALTER TABLE merchant_profiles ADD COLUMN city TEXT NOT NULL DEFAULT ''").run();
+  if(!columnNames.has("area"))await env.DB.prepare("ALTER TABLE merchant_profiles ADD COLUMN area TEXT NOT NULL DEFAULT ''").run();
+  if(!columnNames.has("address_line"))await env.DB.prepare("ALTER TABLE merchant_profiles ADD COLUMN address_line TEXT NOT NULL DEFAULT ''").run();
+
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_users_role_status ON users(role,status)").run();
@@ -148,8 +170,8 @@ export async function handleAuthRoute(request: Request, env: Env): Promise<Respo
   if (url.pathname === "/api/auth/me") {
     const token = cookieValue(request, "ph_session");
     if (!token) return json({ data: { user: null } });
-    const row = env.ADMIN_EMAIL ? await env.DB.prepare("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.status='active' AND u.role='admin' AND lower(u.email)=?")
-      .bind(await digest(token), new Date().toISOString(), env.ADMIN_EMAIL.trim().toLowerCase()).first<any>() : null;
+    const row = await env.DB.prepare("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.status!='suspended'")
+      .bind(await digest(token), new Date().toISOString()).first<any>();
     return json({ data: { user: row ? publicUser(row) : null } });
   }
 
@@ -164,7 +186,43 @@ export async function handleAuthRoute(request: Request, env: Env): Promise<Respo
   catch { return fail(400, "INVALID_JSON", "Request body must be valid JSON."); }
 
   if (url.pathname === "/api/auth/register") {
-    return fail(403, "REGISTRATION_DISABLED", "Parts Hub accounts are currently invitation-only.");
+    const fullName=typeof body.fullName==="string"?body.fullName.trim():"";
+    const email=typeof body.email==="string"?body.email.trim().toLowerCase():"";
+    const phone=typeof body.phone==="string"?body.phone.trim().slice(0,30)||null:null;
+    const password=typeof body.password==="string"?body.password:"";
+    const role=body.role==="merchant"?"merchant":body.role==="customer"?"customer":"";
+    const businessType=String(body.businessType||"parts_store");
+    const storeName=typeof body.storeName==="string"?body.storeName.trim():fullName+" Store";
+    if(fullName.length<2||fullName.length>90||!validEmail(email)||password.length<10||password.length>128||!role)return fail(422,"INVALID_REGISTRATION","Check your name, email, password, and account type.");
+    if(role==="merchant"&&(storeName.length<2||storeName.length>100||!["parts_store","garage","maintenance_center","motorcycle_workshop"].includes(businessType)))return fail(422,"INVALID_MERCHANT_PROFILE","Enter a valid store name and business type.");
+    if(!await allowAuthAttempt(request,env,"account-registration",6))return fail(429,"RATE_LIMITED","Too many registration attempts. Try again later.");
+    const existing=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first<any>();
+    if(existing)return fail(409,"EMAIL_ALREADY_REGISTERED","An account with this email already exists.");
+    const userId=crypto.randomUUID(),salt=randomToken(16),hash=await passwordHash(password,salt,USER_PASSWORD_ITERATIONS);
+    try{
+      const statements=[env.DB.prepare("INSERT INTO users(id,full_name,email,phone,role,status,password_hash,password_salt,password_iterations) VALUES(?,?,?,?,?,'active',?,?,?)").bind(userId,fullName,email,phone,role,hash,salt,USER_PASSWORD_ITERATIONS)];
+      if(role==="merchant")statements.push(env.DB.prepare("INSERT INTO merchant_profiles(id,user_id,store_name,description,contact_phone,status,business_type) VALUES(?,?,?,'',?,'pending',?)").bind(crypto.randomUUID(),userId,storeName,phone,businessType));
+      await env.DB.batch(statements);
+    }catch(error){console.error("account_registration_failed",error);return fail(409,"REGISTRATION_CONFLICT","The account could not be created. Check whether this email is already registered.");}
+    const session=await createSession(userId,env);
+    const row=await env.DB.prepare("SELECT * FROM users WHERE id=?").bind(userId).first<any>();
+    if(!row)return fail(500,"ACCOUNT_UNAVAILABLE","The new account could not be loaded.");
+    const maxAge=Math.floor((new Date(session.expires).getTime()-Date.now())/1000);
+    return json({data:{user:publicUser(row)}},201,{"Set-Cookie":sessionCookie(session.token,maxAge)});
+  }
+
+  if (url.pathname === "/api/auth/login" && typeof body.email==="string") {
+    const email=body.email.trim().toLowerCase(),password=typeof body.password==="string"?body.password:"";
+    if(!validEmail(email)||!password)return fail(422,"INVALID_CREDENTIALS","Enter your email and password.");
+    if(!await allowAuthAttempt(request,env,"user-password-login:"+email,8))return fail(429,"RATE_LIMITED","Too many sign-in attempts. Try again in 15 minutes.");
+    const user=await env.DB.prepare("SELECT * FROM users WHERE email=? COLLATE NOCASE").bind(email).first<any>();
+    if(!user||user.status==="suspended")return fail(401,"INVALID_CREDENTIALS","The email or password is incorrect.");
+    const iterations=Number(user.password_iterations)||USER_PASSWORD_ITERATIONS;
+    const candidate=await passwordHash(password,String(user.password_salt||""),iterations);
+    if(!await constantTimeSecretMatch(candidate,String(user.password_hash||"")))return fail(401,"INVALID_CREDENTIALS","The email or password is incorrect.");
+    const session=await createSession(user.id,env);
+    const maxAge=Math.floor((new Date(session.expires).getTime()-Date.now())/1000);
+    return json({data:{user:publicUser(user)}},200,{"Set-Cookie":sessionCookie(session.token,maxAge)});
   }
 
   if (url.pathname === "/api/auth/login") {
