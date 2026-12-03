@@ -54,7 +54,12 @@ export const onRequest: PagesFunction<Env> = async context => {
   // Serve the SPA at the configured secret path and pass that route to React
   // Router at runtime, keeping the secret path in the browser address bar.
   if (url.pathname === adminPath) {
-    const response = await context.next();
+    // Middleware runs before the static-asset fallback. Rewrite the secret
+    // entry request to the SPA document explicitly so the asset lookup does
+    // not try to find a physical file matching the private URL.
+    const indexUrl = new URL("/index.html", url);
+    const indexRequest = new Request(indexUrl.toString(), context.request);
+    const response = await context.next(indexRequest);
     const contentType = response.headers.get("content-type") || "";
     if (!contentType.includes("text/html")) return response;
 
