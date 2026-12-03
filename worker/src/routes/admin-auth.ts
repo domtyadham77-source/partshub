@@ -87,7 +87,7 @@ export async function handleAdminAuthRoute(request: Request, env: Env): Promise<
 
   if (url.pathname === "/api/auth/me") {
     const token = cookieValue(request, "ph_admin_session");
-    if (!token) return json({ data: { user: null } });
+    if (!token) return null;
     const row = await env.DB.prepare(
       "SELECT a.* FROM admin_sessions s JOIN admin_accounts a ON a.id=s.admin_account_id WHERE s.token_hash=? AND s.expires_at>? AND a.status='active'"
     ).bind(await digest(token), new Date().toISOString()).first<any>();
