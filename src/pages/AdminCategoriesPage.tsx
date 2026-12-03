@@ -72,8 +72,8 @@ export default function AdminCategoriesPage(){
   try{
    if(!file.name.toLowerCase().endsWith(".zip")||file.size>15*1024*1024)throw new Error(ar?"اختار ملف ZIP حجمه أقل من 15 ميجابايت.":"Choose a ZIP file smaller than 15 MB.");
    const imported=await readBrandZip(file);const imageMap=new Map(imported.map(item=>[item.name,item.imageUrl]));
-   const next={brands:catalog.brands.map(b=>{const key=b.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");const aliases:Record<string,string>={alfaromeo:"alfa-romeo",dsautomobiles:"ds-automobiles",mercedesbenz:"mercedes-benz",ssangyong:"kgm"};const match=imageMap.get(aliases[key]||key);return match?{...b,imageUrl:match}:b;})};
-   if(!imported.length||!next.brands.some(b=>imageMap.has(b.id)||imageMap.has(b.name.toLowerCase().replace(/[^a-z0-9]/g,""))||b.imageUrl!==catalog.brands.find(old=>old.id===b.id)?.imageUrl))throw new Error(ar?"لم أتعرف على أسماء الماركات داخل الملف.":"No matching brand logo filenames were found in the ZIP.");
+   const next={brands:catalog.brands.map(b=>{const key=b.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");const aliases:Record<string,string>={alfaromeo:"alfa-romeo",dsautomobiles:"ds-automobiles",mercedesbenz:"mercedes-benz",ssangyong:"kgm"};const match=imageMap.get(aliases[key]||key);return match?{...b,imageUrl:match}:b;})};
+   if(!imported.length||!next.brands.some((b,i)=>b.imageUrl!==catalog.brands[i]?.imageUrl))throw new Error(ar?"لم أتعرف على أسماء الماركات داخل الملف.":"No matching brand logo filenames were found in the ZIP.");
    const saved=await persist(next);if(saved)setNotice(ar?"تم استيراد صور الماركات. وتم الاحتفاظ بصورة 1Peugeot.png فقط لبيجو.":"Brand logos imported. 1Peugeot.png was kept as the Peugeot logo."); 
   }catch(err){setError(err instanceof Error?err.message:"Unable to import brand logos.");}
   finally{setImportingLogos(false);e.target.value="";}
