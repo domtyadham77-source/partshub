@@ -32,6 +32,7 @@ import AdminNotificationsPage from "../pages/AdminNotificationsPage";
 import AdminReportsPage from "../pages/AdminReportsPage";
 import AdminCategoriesPage from "../pages/AdminCategoriesPage";
 import AdminSettingsPage from "../pages/AdminSettingsPage";
+import AdminAccountsPage from "../pages/AdminAccountsPage";
 import WorkshopsPage from "../pages/WorkshopsPage";
 import CheckoutPage from "../pages/CheckoutPage";
 import OrdersPage from "../pages/OrdersPage";
@@ -74,6 +75,7 @@ export default function AppRouter() {
   <Route path="/admin/reports" element={<RequireAuth roles={["admin","super_admin"]}><AdminReportsPage/></RequireAuth>}/>
   <Route path="/admin/categories" element={<RequireAuth roles={["admin","super_admin"]}><AdminCategoriesPage/></RequireAuth>}/>
   <Route path="/admin/settings" element={<RequireAuth roles={["admin","super_admin"]}><AdminSettingsPage/></RequireAuth>}/>
+  <Route path="/admin/accounts" element={<RequireAuth roles={["admin","super_admin"]}><AdminAccountsPage/></RequireAuth>}/>
   <Route path="/merchant/products" element={<RequireAuth roles={["merchant"]}><MerchantProductsPage/></RequireAuth>}/>
   <Route path="/merchant/orders" element={<RequireAuth roles={["merchant"]}><MerchantOrdersPage/></RequireAuth>}/>
   <Route path="/merchant/profile" element={<RequireAuth roles={["merchant"]}><MerchantProfilePage/></RequireAuth>}/>
