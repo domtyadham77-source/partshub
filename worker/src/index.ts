@@ -1,7 +1,7 @@
 import type { D1DatabaseLike } from "./db/connection";
 
 /** Runtime bindings supplied by the Cloudflare Pages Function environment. */
-export interface Env { DB:D1DatabaseLike; ALLOWED_ORIGIN?:string; SESSION_TTL_DAYS?:string; ADMIN_EMAIL?:string; ADMIN_PASSWORD?:string; ADMIN_ACCESS_PATH?:string }
+export interface Env { DB:D1DatabaseLike; ALLOWED_ORIGIN?:string; SESSION_TTL_DAYS?:string; ADMIN_EMAIL?:string; ADMIN_PASSWORD?:string; ADMIN_ACCESS_PATH?:string; SUPER_ADMIN_BOOTSTRAP_TOKEN?:string }
 type PublicUser={id:string;fullName:string;email:string;phone:string|null;role:"customer"|"merchant"|"admin";status:"active"|"pending"|"suspended";createdAt:string};
 const json=(data:unknown,status=200,headers:HeadersInit={})=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...headers}});
 const fail=(status:number,code:string,message:string)=>json({error:{code,message}},status);
@@ -26,6 +26,7 @@ async function allowAuthAttempt(request:Request,env:Env,scope:string,limit:numbe
 }
 
 import { handleAuthRoute } from "./routes/auth";
+import { handleAdminAuthRoute } from "./routes/admin-auth";
 import { handleOrdersRoute } from "./routes/orders";
 import { handleNotificationsRoute } from "./routes/notifications";
 import { handleSupportRoute } from "./routes/support";
@@ -72,7 +73,8 @@ async function handle(request:Request,env:Env):Promise<Response>{
   const categoriesResponse=await handleCategoriesRoute(request,env);if(categoriesResponse)return categoriesResponse;
   const searchResponse=await handleSearchRoute(request,env);if(searchResponse)return searchResponse;
   const usersResponse=await handleUsersRoute(request,env);if(usersResponse)return usersResponse;
-  const authResponse = await handleAuthRoute(request, env);
+  const adminAuthResponse = await handleAdminAuthRoute(request, env); if (adminAuthResponse) return adminAuthResponse;
+ const authResponse = await handleAuthRoute(request, env);
  if (authResponse) return authResponse;
  if (request.method !== "POST") return fail(405, "METHOD_NOT_ALLOWED", "Method not allowed.");
  try { await request.json(); } catch { return fail(400, "INVALID_JSON", "Request body must be valid JSON."); }
