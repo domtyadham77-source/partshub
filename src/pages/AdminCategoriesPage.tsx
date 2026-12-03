@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState,type ChangeEvent} from "react";
-import {Plus,Save,Trash2,ImagePlus,ChevronRight,RefreshCw,Edit3} from "lucide-react";
+import {Plus,Save,Trash2,ImagePlus,ChevronRight,RefreshCw,Edit3,FileArchive} from "lucide-react";
 import MainLayout from "../components/layout/MainLayout";
 import Badge from "../components/ui/Badge";
 import {adminService} from "../services/admin";
@@ -7,9 +7,46 @@ import type {VehicleBrand,VehicleCatalog,VehicleModel} from "../services/vehicle
 import {useLanguage} from "../contexts/LanguageContext";
 
 const id=()=>crypto.randomUUID();
+async function compressLogo(blob:Blob):Promise<string>{
+ const objectUrl=URL.createObjectURL(blob);
+ try{return await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>{const scale=Math.min(1,480/image.width,320/image.height);const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));const context=canvas.getContext("2d");if(!context){reject(new Error("Could not process image."));return;}context.fillStyle="#ffffff";context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(image,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL("image/webp",0.76));};image.onerror=()=>reject(new Error("Invalid image in ZIP."));image.src=objectUrl;});}finally{URL.revokeObjectURL(objectUrl);}
+}
+async function readBrandZip(file:File):Promise<Array<{name:string;imageUrl:string}>>{
+ const buffer=await file.arrayBuffer();const view=new DataView(buffer);let end=-1;
+ for(let i=view.byteLength-22;i>=Math.max(0,view.byteLength-65558);i--){if(view.getUint32(i,true)===0x06054b50){end=i;break;}}
+ if(end<0)throw new Error("ZIP archive directory was not found.");
+ const count=view.getUint16(end+10,true);if(count>100)throw new Error("The ZIP contains too many files.");
+ let offset=view.getUint32(end+16,true);const files:Array<{name:string;blob:Blob}>=[];
+ for(let i=0;i<count;i++){
+  if(view.getUint32(offset,true)!==0x02014b50)break;
+  const method=view.getUint16(offset+10,true),compressedSize=view.getUint32(offset+20,true),uncompressedSize=view.getUint32(offset+24,true);
+  const nameLength=view.getUint16(offset+28,true),extraLength=view.getUint16(offset+30,true),commentLength=view.getUint16(offset+32,true),localOffset=view.getUint32(offset+42,true);
+  const name=new TextDecoder().decode(new Uint8Array(buffer,offset+46,nameLength));offset+=46+nameLength+extraLength+commentLength;
+  if(!/\.png$/i.test(name)||name.endsWith("/"))continue;
+  if(uncompressedSize>1024*1024)continue;
+  const localNameLength=view.getUint16(localOffset+26,true),localExtraLength=view.getUint16(localOffset+28,true),dataOffset=localOffset+30+localNameLength+localExtraLength;
+  const compressed=new Uint8Array(buffer,dataOffset,compressedSize);let bytes:Uint8Array;
+  if(method===0)bytes=compressed;
+  else if(method===8){const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));bytes=new Uint8Array(await new Response(stream).arrayBuffer());}
+  else continue;
+  files.push({name,blob:new Blob([bytes],{type:"image/png"})});
+ }
+ const hasPeugeotOne=files.some(f=>f.name.split("/").pop()?.toLowerCase()==="1peugeot.png");
+ const normalized=(value:string)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"").replace(/^1/,"");
+ const aliases:Record<string,string>={alfaromeo:"alfa-romeo",dsautomobiles:"ds-automobiles",mercedesbenz:"mercedes-benz",ssangyong:"kgm"};
+ const images:Array<{name:string;imageUrl:string}>=[];
+ for(const item of files){
+  const basename=item.name.split("/").pop()||item.name;
+  if(hasPeugeotOne&&basename.toLowerCase()==="peugeot.png")continue;
+  const key=normalized(basename.replace(/\.png$/i,""));const brandKey=aliases[key]||key;
+  const data=await compressLogo(item.blob);images.push({name:brandKey,imageUrl:data});
+ }
+ return images;
+}
+
 export default function AdminCategoriesPage(){
  const {language}=useLanguage();const ar=language==="ar";
- const [catalog,setCatalog]=useState<VehicleCatalog>({brands:[]});const [loading,setLoading]=useState(true);const [saving,setSaving]=useState(false);const [error,setError]=useState("");const [notice,setNotice]=useState("");
+ const [catalog,setCatalog]=useState<VehicleCatalog>({brands:[]});const [loading,setLoading]=useState(true);const [saving,setSaving]=useState(false);const [importingLogos,setImportingLogos]=useState(false);const [error,setError]=useState("");const [notice,setNotice]=useState("");
  const [selectedBrandId,setSelectedBrandId]=useState("");const [selectedModelId,setSelectedModelId]=useState("");
  const [brandName,setBrandName]=useState("");const [brandNameAr,setBrandNameAr]=useState("");const [brandImage,setBrandImage]=useState("");
  const [modelName,setModelName]=useState("");const [modelNameAr,setModelNameAr]=useState("");
@@ -30,11 +67,24 @@ export default function AdminCategoriesPage(){
  function deleteModel(){if(!selectedBrand||!selectedModel||!window.confirm(ar?"حذف الموديل؟":"Delete this model?"))return;const next={brands:catalog.brands.map(b=>b.id===selectedBrand.id?{...b,models:b.models.filter(m=>m.id!==selectedModel.id)}:b)};setSelectedModelId("");void persist(next)}
  function addEngine(){if(!selectedBrand||!selectedModel)return;const capacity=Number(cc);const transmissions:( "automatic"|"manual")[]=[];if(auto)transmissions.push("automatic");if(manual)transmissions.push("manual");if(!Number.isInteger(capacity)||capacity<400||capacity>10000||!transmissions.length){setError(ar?"راجع سعة المحرك واختار نوع فتيس واحد على الأقل.":"Enter a valid engine capacity and choose at least one transmission.");return;}const next={brands:catalog.brands.map(b=>b.id===selectedBrand.id?{...b,models:b.models.map(m=>m.id===selectedModel.id?{...m,engineOptions:[...m.engineOptions,{id:id(),cc:capacity,transmissions}]}:m)}:b)};void persist(next)}
  function removeEngine(engineId:string){if(!selectedBrand||!selectedModel)return;const next={brands:catalog.brands.map(b=>b.id===selectedBrand.id?{...b,models:b.models.map(m=>m.id===selectedModel.id?{...m,engineOptions:m.engineOptions.filter(e=>e.id!==engineId)}:m)}:b)};void persist(next)}
+ async function handleBrandZip(e:ChangeEvent<HTMLInputElement>){
+  const file=e.target.files?.[0];if(!file)return;setImportingLogos(true);setError("");setNotice("");
+  try{
+   if(!file.name.toLowerCase().endsWith(".zip")||file.size>15*1024*1024)throw new Error(ar?"اختار ملف ZIP حجمه أقل من 15 ميجابايت.":"Choose a ZIP file smaller than 15 MB.");
+   const imported=await readBrandZip(file);const imageMap=new Map(imported.map(item=>[item.name,item.imageUrl]));
+   const next={brands:catalog.brands.map(b=>{const key=b.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");const aliases:Record<string,string>={alfaromeo:"alfa-romeo",dsautomobiles:"ds-automobiles",mercedesbenz:"mercedes-benz",ssangyong:"kgm"};const match=imageMap.get(aliases[key]||key);return match?{...b,imageUrl:match}:b;})};
+   const matched=next.brands.filter(b=>b.imageUrl&&imageMap.has((b.name||"").toLowerCase().replace(/[^a-z0-9]/g,""))).length;
+   if(!imported.length||!next.brands.some(b=>imageMap.has(b.id)||imageMap.has(b.name.toLowerCase().replace(/[^a-z0-9]/g,""))||b.imageUrl!==catalog.brands.find(old=>old.id===b.id)?.imageUrl))throw new Error(ar?"لم أتعرف على أسماء الماركات داخل الملف.":"No matching brand logo filenames were found in the ZIP.");
+   await persist(next);setNotice(ar?"تم استيراد صور الماركات. وتم الاحتفاظ بصورة 1Peugeot.png فقط لبيجو.":"Brand logos imported. 1Peugeot.png was kept as the Peugeot logo."); 
+  }catch(err){setError(err instanceof Error?err.message:"Unable to import brand logos.");}
+  finally{setImportingLogos(false);e.target.value="";}
+ }
  function handleImage(e:ChangeEvent<HTMLInputElement>){const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/")||file.size>2*1024*1024){setError(ar?"اختار صورة أقل من 2 ميجابايت.":"Choose an image smaller than 2 MB.");e.target.value="";return;}const reader=new FileReader();reader.onload=()=>{const image=new Image();image.onload=()=>{const scale=Math.min(1,480/image.width,320/image.height);const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));const context=canvas.getContext("2d");if(!context){setError(ar?"تعذر تجهيز الصورة.":"Could not process the image.");return;}context.fillStyle="#ffffff";context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(image,0,0,canvas.width,canvas.height);setBrandImage(canvas.toDataURL("image/webp",0.78));};image.onerror=()=>setError(ar?"ملف الصورة غير صالح.":"The image file is invalid.");image.src=String(reader.result||"")};reader.readAsDataURL(file)}
  return <MainLayout><section className="admin-dashboard admin-vehicle-manager"><div className="admin-vehicle-heading"><div><span className="eyebrow">MARKETPLACE VEHICLES</span><h1>{ar?"إدارة ماركات وموديلات السيارات":"Vehicle brands & models"}</h1><p>{ar?"أضف الماركات والموديلات وسعات المحرك وأنواع الفتيس. التغييرات تظهر في اختيار السيارة بالسوق.":"Manage the brands, models, engine sizes and transmissions shown in the marketplace vehicle selector."}</p></div><Badge tone="orange">{catalog.brands.length} {ar?"ماركة":"brands"}</Badge></div>
  {error&&<div className="auth-error" role="alert">{error}</div>}{notice&&<div className="auth-success" role="status">{notice}</div>}
  {loading?<div className="catalog-state">{ar?"جارٍ تحميل البيانات…":"Loading vehicle catalog…"}</div>:<div className="admin-vehicle-layout">
   <div className="admin-vehicle-panel"><div className="admin-vehicle-panel-title"><h2>{ar?"الماركات":"Brands"}</h2><button type="button" className="admin-refresh" onClick={()=>void load()}><RefreshCw size={14}/></button></div>
+   <label className="admin-image-picker admin-zip-picker"><FileArchive size={18}/>{importingLogos?(ar?"جارٍ استيراد الصور…":"Importing logos…"):(ar?"استيراد صور الماركات من ZIP":"Import brand logos from ZIP")}<input type="file" accept=".zip,application/zip" onChange={handleBrandZip} disabled={importingLogos||saving}/></label>
    <div className="admin-brand-list">{catalog.brands.map(b=><button type="button" key={b.id} className={selectedBrandId===b.id?"active":""} onClick={()=>{setSelectedBrandId(b.id);setSelectedModelId("");setEditingBrand(false);setEditingModel(false)}}><span className="admin-brand-avatar">{b.imageUrl?<img src={b.imageUrl} alt=""/>:b.name.slice(0,2).toUpperCase()}</span><span><b>{ar?b.nameAr:b.name}</b><small>{b.models.length} {ar?"موديل":"models"}</small></span><ChevronRight size={15}/></button>)}</div>
    <div className="admin-inline-form"><h3>{editingBrand?(ar?"تعديل الماركة":"Edit brand"):(ar?"إضافة ماركة جديدة":"Add a brand")}</h3><label>{ar?"اسم الماركة بالإنجليزية":"Brand name (English)"}</label><input className="ph-input" value={brandName} onChange={e=>setBrandName(e.target.value)} placeholder="e.g. Toyota"/><label>{ar?"اسم الماركة بالعربية":"Brand name (Arabic)"}</label><input className="ph-input" value={brandNameAr} onChange={e=>setBrandNameAr(e.target.value)} placeholder="مثلاً تويوتا"/><label>{ar?"صورة / لوجو الماركة":"Brand logo"}</label><label className="admin-image-picker"><ImagePlus size={18}/>{ar?"اختار صورة":"Choose image"}<input type="file" accept="image/*" onChange={handleImage}/></label>{brandImage&&<img className="admin-brand-preview" src={brandImage} alt="Brand preview"/>}<button type="button" className="ph-button ph-button-primary" disabled={saving||!brandName.trim()||!brandNameAr.trim()} onClick={editingBrand?updateBrand:addBrand}><Plus size={15}/>{editingBrand?(ar?"حفظ التعديل":"Save brand"):(ar?"إضافة الماركة":"Add brand")}</button>{editingBrand&&<button type="button" className="ph-button ph-button-secondary" onClick={()=>{setEditingBrand(false);setBrandName("");setBrandNameAr("");setBrandImage("")}}>{ar?"إلغاء":"Cancel"}</button>}{selectedBrand&&<div className="admin-danger-actions"><button type="button" onClick={editBrand}><Edit3 size={14}/>{ar?"تعديل المحددة":"Edit selected"}</button><button type="button" onClick={deleteBrand}><Trash2 size={14}/>{ar?"حذف الماركة":"Delete brand"}</button></div>}</div>
   </div>
