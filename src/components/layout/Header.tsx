@@ -20,7 +20,7 @@ export default function Header(){
   <Link className="brand" to={isAdmin?"/admin/dashboard":"/"} aria-label="Parts Hub home" onClick={close}><img className="brand-logo" src="/brand/parts-hub-wordmark.png" alt="Parts Hub"/></Link>
   {!isAdmin&&<nav className="shared-desktop-nav" aria-label="Main navigation"><NavLink to="/cars">{t("Car parts")}</NavLink><NavLink to="/motorcycles">{t("Motorcycles")}</NavLink><NavLink to="/workshops">{t("Workshops")}</NavLink><NavLink to="/sell">{t("Sell with us")}</NavLink></nav>}
   <div className="shared-header-actions">
-   {isAdmin&&<Link className="admin-marketplace-button" to="/" aria-label="Open marketplace"><Store size={15}/><span>Marketplace</span></Link>}
+   {isAdmin&&<Link className="admin-marketplace-button" to="/" aria-label="Open marketplace"><Store size={15}/><span>{t("Marketplace")}</span></Link>}
    <button type="button" className="language-toggle language-toggle-compact" onClick={()=>setLanguage(language==="en"?"ar":"en")} aria-label={language==="en"?"Switch to Arabic":"Switch to English"}>{languageLabel}</button>
    {!loading&&user&&!isAdmin&&<><Link className="header-icon-button" to="/favorites" aria-label="Saved parts"><Heart size={18}/></Link><Link className="header-icon-button" to="/cart" aria-label={`Shopping cart, ${count} items`}><ShoppingCart size={18}/>{count>0&&<b>{count}</b>}</Link><Link className="header-icon-button" to="/notifications" aria-label={`${unreadCount} unread notifications`}><Bell size={18}/>{unreadCount>0&&<b>{unreadCount}</b>}</Link></>}
    <button type="button" className="hamburger-button" aria-label={menuOpen?"Close menu":"Open menu"} aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}>{menuOpen?<X size={21}/>:<Menu size={21}/>}</button>
