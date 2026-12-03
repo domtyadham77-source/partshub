@@ -135,6 +135,16 @@ async function ensureAuthSchema(env: Env) {
 export async function handleAuthRoute(request: Request, env: Env): Promise<Response | null> {
   const url = new URL(request.url);
   if (!matchesAuthRoute(url.pathname, request.method)) return null;
+
+  // Reject disabled public registration and unconfigured admin login before touching D1.
+  // This keeps public endpoints side-effect free and preserves clear setup errors.
+  if (url.pathname === "/api/auth/register") {
+    return fail(403, "REGISTRATION_DISABLED", "Parts Hub accounts are currently invitation-only.");
+  }
+  if (url.pathname === "/api/auth/login" && (!env.ADMIN_EMAIL || !env.ADMIN_PASSWORD)) {
+    return fail(503, "ADMIN_LOGIN_NOT_CONFIGURED", "Administrator sign-in is not configured yet.");
+  }
+
   if (!env?.DB || typeof env.DB.prepare !== "function") {
     return fail(503, "DATABASE_NOT_CONFIGURED", "Administrator database connection is not configured.");
   }
