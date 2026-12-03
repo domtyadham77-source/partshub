@@ -7,7 +7,9 @@ export type User = {
   phone: string | null;
   role: UserRole;
   status: UserStatus;
-  createdAt: string;\n  username?: string;\n  permissions?: string[];
+  createdAt: string;
+  username?: string;
+  permissions?: string[];
 };
 export type AuthResponse = { user: User };
 export type RegisterInput = { fullName: string; email: string; phone?: string; password: string; role: "customer" | "merchant"; businessType?: "parts_store"|"garage"|"maintenance_center"|"motorcycle_workshop" };
