@@ -14,6 +14,32 @@ export async function handleAdminRoute(request:Request,env:Env):Promise<Response
 if(url.pathname.startsWith("/api/admin/")){
   const merchantParts=url.pathname.split("/").filter(Boolean);
   const admin=await readUser(request,env);if(!admin)return fail(401,"UNAUTHENTICATED","Sign in to continue.");if(admin.role!=="admin"||admin.status!=="active")return fail(403,"ADMIN_ONLY","Administrator access is required.");
+  if(url.pathname==="/api/admin/vehicle-catalog"&&request.method==="GET"){
+   const row=await env.DB.prepare("SELECT setting_value FROM app_settings WHERE setting_key='vehicle_catalog'").first<any>();
+   let catalog:any=null;try{catalog=row?.setting_value?JSON.parse(row.setting_value):null}catch{catalog=null;}
+   return json({data:catalog&&Array.isArray(catalog.brands)?catalog:{brands:[]}});
+  }
+  if(url.pathname==="/api/admin/vehicle-catalog"&&request.method==="POST"){
+   let body:any;try{body=await request.json()}catch{return fail(400,"INVALID_JSON","Request body must be valid JSON.");}
+   if(!body||!Array.isArray(body.brands)||body.brands.length>100)return fail(422,"INVALID_CATALOG","The catalog must contain up to 100 brands.");
+   const ids=new Set<string>();
+   for(const brand of body.brands){
+    if(!brand||typeof brand.id!=="string"||!brand.id.trim()||ids.has(brand.id)||typeof brand.name!=="string"||!brand.name.trim()||typeof brand.nameAr!=="string"||!Array.isArray(brand.models)||brand.models.length>300)return fail(422,"INVALID_BRAND","Check each brand name and its models.");
+    ids.add(brand.id);
+    const modelIds=new Set<string>();
+    for(const model of brand.models){
+     if(!model||typeof model.id!=="string"||!model.id.trim()||modelIds.has(model.id)||typeof model.name!=="string"||!model.name.trim()||typeof model.nameAr!=="string"||!Array.isArray(model.engineOptions)||model.engineOptions.length>30)return fail(422,"INVALID_MODEL","Check each model and its engine options.");
+     modelIds.add(model.id);
+     for(const engine of model.engineOptions){
+      if(!engine||typeof engine.id!=="string"||!Number.isInteger(engine.cc)||engine.cc<400||engine.cc>10000||!Array.isArray(engine.transmissions)||engine.transmissions.some((v:string)=>!["automatic","manual"].includes(v)))return fail(422,"INVALID_ENGINE_OPTION","Engine capacity or transmission is invalid.");
+     }
+    }
+   }
+   const serialized=JSON.stringify({brands:body.brands});
+   if(serialized.length>1500000)return fail(413,"CATALOG_TOO_LARGE","The catalog and its images exceed the 1.5 MB limit. Compress the images and try again.");
+   await env.DB.prepare("INSERT INTO app_settings(setting_key,setting_value,is_public,updated_by,updated_at) VALUES('vehicle_catalog',?,1,?,?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,is_public=1,updated_by=excluded.updated_by,updated_at=excluded.updated_at").bind(serialized,admin.id,new Date().toISOString()).run();
+   return json({data:{success:true}});
+  }
   if(url.pathname==="/api/admin/overview"&&request.method==="GET"){
    const [users,merchants,products]=await Promise.all([
     env.DB.prepare("SELECT COUNT(*) AS total FROM users").first<any>(),
