@@ -9,7 +9,7 @@ import {useLanguage} from "../contexts/LanguageContext";
 const id=()=>crypto.randomUUID();
 async function compressLogo(blob:Blob):Promise<string>{
  const objectUrl=URL.createObjectURL(blob);
- try{return await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>{const scale=Math.min(1,480/image.width,320/image.height);const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));const context=canvas.getContext("2d");if(!context){reject(new Error("Could not process image."));return;}context.fillStyle="#ffffff";context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(image,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL("image/webp",0.76));};image.onerror=()=>reject(new Error("Invalid image in ZIP."));image.src=objectUrl;});}finally{URL.revokeObjectURL(objectUrl);}
+ try{return await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>{const scale=Math.min(1,480/image.width,320/image.height);const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));const context=canvas.getContext("2d");if(!context){reject(new Error("Could not process image."));return;}context.drawImage(image,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL("image/webp",0.76));};image.onerror=()=>reject(new Error("Invalid image in ZIP."));image.src=objectUrl;});}finally{URL.revokeObjectURL(objectUrl);}
 }
 async function readBrandZip(file:File):Promise<Array<{name:string;imageUrl:string}>>{
  const buffer=await file.arrayBuffer();const view=new DataView(buffer);let end=-1;
