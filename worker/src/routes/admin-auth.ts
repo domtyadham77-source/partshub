@@ -99,7 +99,12 @@ export async function handleAdminAuthRoute(request: Request, env: Env): Promise<
   if (url.pathname === "/api/auth/logout") {
     const token = cookieValue(request, "ph_admin_session");
     if (token) await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(await digest(token)).run();
-    return json({ data: { success: true } }, 200, { "Set-Cookie": clearCookie() });
+    const userToken = cookieValue(request, "ph_session");
+    if (userToken) await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await digest(userToken)).run();
+    const response = json({ data: { success: true } }, 200, { "Set-Cookie": clearCookie() });
+    const headers = new Headers(response.headers);
+    headers.append("Set-Cookie", "ph_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0");
+    return new Response(response.body, { status: response.status, headers });
   }
 
   let body: any;
