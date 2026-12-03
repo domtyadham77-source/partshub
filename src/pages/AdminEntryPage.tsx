@@ -54,13 +54,13 @@ export default function AdminEntryPage(){
     <h1>{setupMode?t("Initialize Super Admin"):t("Administrator sign in")}</h1>
     <p>{setupMode?t("Create the first Super Admin account using the one-time Cloudflare setup secret."):t("Super Admin and authorized employees sign in here with their own credentials.")}</p>
     <form onSubmit={submit}>
-     {!setupMode&&<Input label={t("Username")} name="admin-username" autoComplete="username" required value={username} onChange={event=>setUsername(event.target.value)} placeholder={t("Enter administrator username")}/>
+     {!setupMode&&<Input label={t("Username")} name="admin-username" autoComplete="username" required value={username} onChange={event=>setUsername(event.target.value)} placeholder={t("Enter administrator username")}/>}
      {setupMode&&<Input label={t("One-time setup secret")} name="admin-bootstrap-token" type="password" required value={bootstrapToken} onChange={event=>setBootstrapToken(event.target.value)} placeholder={t("Enter Cloudflare bootstrap secret")}/>}
      {!setupMode&&<div className="admin-password-wrap">
       <Input label={t("Password")} name="admin-password" type={visible?"text":"password"} autoComplete="current-password" required value={password} onChange={event=>setPassword(event.target.value)} placeholder={setupMode?t("Create a strong password"):t("Enter your password")} className="admin-password-input"/>
       <button className="admin-password-toggle" type="button" onClick={()=>setVisible(value=>!value)} aria-label={visible?t("Hide password"):t("Show password")} title={visible?t("Hide password"):t("Show password")}>{visible?<EyeOff size={18}/>:<Eye size={18}/>}</button>
      </div>}
-     {setupMode&&<p className="route-note">{t("Use at least 14 characters with uppercase and lowercase letters, a number, and a symbol.")}</p>}
+     {setupMode&&<p className="route-note">{t("The first Super Admin credentials are read securely from this Cloudflare environment. Enter the one-time setup secret to initialize the account.")}</p>}
      {error&&<div className="auth-error" role="alert">{error}</div>}
      {success&&<div className="auth-success" role="status">{success}</div>}
      <Button type="submit" disabled={busy}>{busy?t("Please wait…"):setupMode?t("Create Super Admin"):t("Enter control panel")}</Button>
