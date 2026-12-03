@@ -25,7 +25,8 @@ export const routes = {
   notifications: "/notifications",
   support: "/support",
   merchant: "/merchant",
-  // Never fall back to the public /admin entry; Cloudflare injects the secret route.
+  // Cloudflare Pages injects the configured secret admin entry path at runtime.
+  // Never expose /admin as the public sign-in entry.
   admin: configuredAdminEntryPath && configuredAdminEntryPath !== "/admin"
     ? configuredAdminEntryPath
     : "/"
