@@ -29,11 +29,6 @@ async function constantTimeMatch(left: string, right: string) {
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
-function validStrongPassword(value: string) {
-  return value.length >= 14 && value.length <= 128
-    && /[a-z]/.test(value) && /[A-Z]/.test(value)
-    && /[0-9]/.test(value) && /[^A-Za-z0-9]/.test(value);
-}
 function cookie(token: string, maxAge: number) {
   return `ph_admin_session=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}`;
 }
@@ -119,11 +114,11 @@ export async function handleAdminAuthRoute(request: Request, env: Env): Promise<
     if (!await allowAttempt(request, env, "super-admin-bootstrap", 5)) return fail(429, "RATE_LIMITED", "Too many setup attempts. Try again later.");
     const existing = await env.DB.prepare("SELECT id FROM admin_accounts WHERE role='super_admin' LIMIT 1").first<{ id: string }>();
     if (existing) return fail(409, "SUPER_ADMIN_ALREADY_CREATED", "The Super Admin account has already been initialized.");
-    const username = String(env.SUPER_ADMIN_USERNAME || "").trim();
-    const password = env.SUPER_ADMIN_PASSWORD || "";
+    const username = typeof env.SUPER_ADMIN_USERNAME === "string" ? env.SUPER_ADMIN_USERNAME : "";
+    const password = typeof env.SUPER_ADMIN_PASSWORD === "string" ? env.SUPER_ADMIN_PASSWORD : "";
     const fullName = "Super Admin";
-    if (!/^[A-Za-z0-9._-]{3,40}$/.test(username) || !validStrongPassword(password)) {
-      return fail(503, "SUPER_ADMIN_CREDENTIALS_NOT_CONFIGURED", "Configure a valid SUPER_ADMIN_USERNAME and a strong SUPER_ADMIN_PASSWORD in this Pages environment.");
+    if (!username || !password) {
+      return fail(503, "SUPER_ADMIN_CREDENTIALS_NOT_CONFIGURED", "Configure SUPER_ADMIN_USERNAME and SUPER_ADMIN_PASSWORD in this Pages environment.");
     }
     const salt = randomToken(16);
     const hash = await passwordHash(password, salt);
@@ -137,9 +132,9 @@ export async function handleAdminAuthRoute(request: Request, env: Env): Promise<
   }
 
   if (!await allowAttempt(request, env, "admin-account-login", 8)) return fail(429, "RATE_LIMITED", "Too many sign-in attempts. Try again in 15 minutes.");
-  const username = String(body.username || "").trim();
+  const username = typeof body.username === "string" ? body.username : "";
   const password = typeof body.password === "string" ? body.password : "";
-  if (!username || !password || username.length > 40 || password.length > 128) return fail(401, "INVALID_CREDENTIALS", "The username or password is incorrect.");
+  if (!username || !password) return fail(401, "INVALID_CREDENTIALS", "The username or password is incorrect.");
   const row = await env.DB.prepare("SELECT * FROM admin_accounts WHERE username=? COLLATE NOCASE").bind(username).first<any>();
   if (!row) {
     const initialized = await env.DB.prepare("SELECT id FROM admin_accounts WHERE role='super_admin' LIMIT 1").first<{id:string}>();
