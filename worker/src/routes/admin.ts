@@ -1,3 +1,4 @@
+import { DEFAULT_VEHICLE_CATALOG } from "./vehicleCatalog";
 import type { Env } from "../index";
 type User={id:string;fullName:string;email:string;phone:string|null;role:"customer"|"merchant"|"admin";status:"active"|"pending"|"suspended";createdAt:string};
 type MerchantRow={id:string;user_id:string;store_name:string;description:string;contact_phone:string|null;status:string;business_type:string;city:string;area:string;address_line:string};
@@ -17,7 +18,7 @@ if(url.pathname.startsWith("/api/admin/")){
   if(url.pathname==="/api/admin/vehicle-catalog"&&request.method==="GET"){
    const row=await env.DB.prepare("SELECT setting_value FROM app_settings WHERE setting_key='vehicle_catalog'").first<any>();
    let catalog:any=null;try{catalog=row?.setting_value?JSON.parse(row.setting_value):null}catch{catalog=null;}
-   return json({data:catalog&&Array.isArray(catalog.brands)?catalog:{brands:[]}});
+   return json({data:catalog&&Array.isArray(catalog.brands)?catalog:DEFAULT_VEHICLE_CATALOG});
   }
   if(url.pathname==="/api/admin/vehicle-catalog"&&request.method==="POST"){
    let body:any;try{body=await request.json()}catch{return fail(400,"INVALID_JSON","Request body must be valid JSON.");}
