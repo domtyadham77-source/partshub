@@ -119,11 +119,11 @@ export async function handleAdminAuthRoute(request: Request, env: Env): Promise<
     if (!await allowAttempt(request, env, "super-admin-bootstrap", 5)) return fail(429, "RATE_LIMITED", "Too many setup attempts. Try again later.");
     const existing = await env.DB.prepare("SELECT id FROM admin_accounts WHERE role='super_admin' LIMIT 1").first<{ id: string }>();
     if (existing) return fail(409, "SUPER_ADMIN_ALREADY_CREATED", "The Super Admin account has already been initialized.");
-    const username = String(body.username || "").trim();
-    const fullName = String(body.fullName || "").trim();
-    const password = typeof body.password === "string" ? body.password : "";
-    if (!/^[A-Za-z0-9._-]{3,40}$/.test(username) || fullName.length < 2 || fullName.length > 100 || !validStrongPassword(password)) {
-      return fail(422, "INVALID_BOOTSTRAP_DETAILS", "Enter a valid username, full name, and a strong password of at least 14 characters with upper/lowercase letters, a number, and a symbol.");
+    const username = String(env.SUPER_ADMIN_USERNAME || "").trim();
+    const password = env.SUPER_ADMIN_PASSWORD || "";
+    const fullName = "Super Admin";
+    if (!/^[A-Za-z0-9._-]{3,40}$/.test(username) || !validStrongPassword(password)) {
+      return fail(503, "SUPER_ADMIN_CREDENTIALS_NOT_CONFIGURED", "Configure a valid SUPER_ADMIN_USERNAME and a strong SUPER_ADMIN_PASSWORD in this Pages environment.");
     }
     const salt = randomToken(16);
     const hash = await passwordHash(password, salt);
