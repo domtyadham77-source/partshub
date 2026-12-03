@@ -13,6 +13,7 @@ const translations:Record<string,{en:string;ar:string}>={
  "Checking password…":{en:"Checking password…",ar:"جارٍ التحقق من كلمة المرور…"},
  "Enter control panel":{en:"Enter control panel",ar:"دخول لوحة التحكم"},
  "Secure administrator access":{en:"Secure administrator access",ar:"دخول آمن للأدمن"},
+ "Marketplace":{en:"Marketplace",ar:"السوق"},
  "Store name":{en:"Store name",ar:"اسم المتجر"},
  "Your shop or trading name":{en:"Your shop or trading name",ar:"اسم المحل أو النشاط التجاري"}
 
