@@ -3,6 +3,8 @@ import {describe,expect,it,vi} from "vitest";
 import {MemoryRouter} from "react-router-dom";
 import MainLayout from "./MainLayout";
 
+vi.mock("../../contexts/AuthContext",()=>({useAuth:()=>({user:null})}));
+
 vi.mock("./Header",()=>({default:()=> <header data-testid="site-header">Header</header>}));
 vi.mock("./Footer",()=>({default:()=> <footer data-testid="site-footer">Footer</footer>}));
 

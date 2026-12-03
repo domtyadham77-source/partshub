@@ -1,0 +1,3 @@
+# Serve the React application for client-side routes, including the secret admin entry.
+# Cloudflare Pages Functions still run first for /api and the admin access middleware.
+/* /index.html 200

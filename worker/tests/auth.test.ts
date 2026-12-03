@@ -28,13 +28,13 @@ describe("authentication middleware", () => {
 import { handleAuthRoute, matchesAuthRoute } from "../src/routes/auth";
 
 describe("single administrator authentication policy", () => {
-  it("rejects public registration before any database write", async () => {
+  it("validates public registration input instead of creating incomplete accounts", async () => {
     const { db, calls } = createMockD1Database();
     const response = await handleAuthRoute(new Request("https://api.partshub.test/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fullName: "Intruder", email: "intruder@example.test", password: "LongPassword123!" }) }), { DB: db });
     expect(matchesAuthRoute("/api/auth/register", "POST")).toBe(true);
-    expect(response?.status).toBe(403);
-    await expect(response?.json()).resolves.toMatchObject({ error: { code: "REGISTRATION_DISABLED" } });
-    expect(calls).toHaveLength(0);
+    expect(response?.status).toBe(422);
+    await expect(response?.json()).resolves.toMatchObject({ error: { code: "INVALID_REGISTRATION" } });
+    expect(calls.length).toBeGreaterThan(0);
   });
   it("requires Cloudflare administrator secrets before allowing sign-in", async () => {
     const { db, calls } = createMockD1Database();

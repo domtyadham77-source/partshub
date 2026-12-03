@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 import App from "../App";
 import CatalogPage from "../pages/CatalogPage";
 import ProductDetailsPage from "../pages/ProductDetailsPage";
@@ -6,8 +6,10 @@ import CartPage from "../pages/CartPage";
 import FavoritesPage from "../pages/FavoritesPage";
 import MainLayout from "../components/layout/MainLayout";
 import NotFoundPage from "../pages/NotFoundPage";
-import Badge from "../components/ui/Badge";
 import AdminEntryPage from "../pages/AdminEntryPage";
+import LoginPage from "../pages/LoginPage";
+import RegisterPage from "../pages/RegisterPage";
+import ForgotPasswordPage from "../pages/ForgotPasswordPage";
 import AccountPage from "../pages/AccountPage";
 import SettingsPage from "../pages/SettingsPage";
 import RequireAuth from "../components/auth/RequireAuth";
@@ -33,23 +35,18 @@ import MerchantOrdersPage from "../pages/MerchantOrdersPage";
 import MerchantProfilePage from "../pages/MerchantProfilePage";
 import { routes } from "../config/routes";
 
-function InfoPage({ title, description, links = [] }: { title: string; description: string; links?: { label: string; to: string }[] }) {
-  return <MainLayout><section className="route-panel"><Badge>PARTS HUB PREVIEW</Badge><h1>{title}</h1><p>{description}</p><div className="route-links">{links.map(link => <a key={link.to} href={link.to}>{link.label} <span>↗</span></a>)}</div><p className="route-note">This section is being built. No orders, payments, or account changes are processed here yet.</p></section></MainLayout>;
-}
-
 export default function AppRouter() {
  const adminEntryPath = routes.admin !== "/" && routes.admin !== "/admin" && !routes.admin.startsWith("/admin/") && !routes.admin.startsWith("/api/") ? routes.admin : null;
- const authEntryTarget = adminEntryPath || "/";
  return <Routes>
   <Route path="/" element={<App/>}/>
   <Route path="/cars" element={<CatalogPage initialCategory="Car parts"/>}/>
   <Route path="/motorcycles" element={<CatalogPage initialCategory="Motorcycle parts"/>}/>
   <Route path="/products/:id" element={<ProductDetailsPage/>}/>
   <Route path="/workshops" element={<WorkshopsPage/>}/>
-  <Route path="/sell" element={<InfoPage title="Sell with Parts Hub" description="A dedicated seller workspace is planned for merchant onboarding, inventory, pricing, and order management."/>}/>
-  <Route path="/login" element={<Navigate to={authEntryTarget} replace/>}/>
-  <Route path="/register" element={<Navigate to={authEntryTarget} replace/>}/>
-  <Route path="/forgot-password" element={<Navigate to={authEntryTarget} replace/>}/>
+  <Route path="/sell" element={<RegisterPage/>}/>
+  <Route path="/login" element={<LoginPage/>}/>
+  <Route path="/register" element={<RegisterPage/>}/>
+  <Route path="/forgot-password" element={<ForgotPasswordPage/>}/>
   <Route path="/account" element={<AccountPage/>}/>
   <Route path="/settings" element={<RequireAuth><SettingsPage/></RequireAuth>}/>
   <Route path="/merchant" element={<RequireAuth roles={["merchant"]}><MerchantDashboardPage/></RequireAuth>}/>

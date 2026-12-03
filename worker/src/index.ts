@@ -38,6 +38,7 @@ import { handleFavoritesRoute } from "./routes/favorites";
 import { handlePaymentsRoute } from "./routes/payments";
 import { handleReviewsRoute } from "./routes/reviews";
 import { handleCategoriesRoute } from "./routes/categories";
+import { handleVehicleCatalogRoute } from "./routes/vehicleCatalog";
 import { handleSearchRoute } from "./routes/search";
 import { handleUsersRoute } from "./routes/users";
 
@@ -69,6 +70,7 @@ async function handle(request:Request,env:Env):Promise<Response>{
   const favoritesResponse=await handleFavoritesRoute(request,env);if(favoritesResponse)return favoritesResponse;
   const paymentsResponse=await handlePaymentsRoute(request,env);if(paymentsResponse)return paymentsResponse;
   const reviewsResponse=await handleReviewsRoute(request,env);if(reviewsResponse)return reviewsResponse;
+  const vehicleCatalogResponse=await handleVehicleCatalogRoute(request,env);if(vehicleCatalogResponse)return vehicleCatalogResponse;
   const categoriesResponse=await handleCategoriesRoute(request,env);if(categoriesResponse)return categoriesResponse;
   const searchResponse=await handleSearchRoute(request,env);if(searchResponse)return searchResponse;
   const usersResponse=await handleUsersRoute(request,env);if(usersResponse)return usersResponse;
