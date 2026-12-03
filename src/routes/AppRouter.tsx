@@ -32,6 +32,7 @@ import AdminNotificationsPage from "../pages/AdminNotificationsPage";
 import AdminReportsPage from "../pages/AdminReportsPage";
 import AdminCategoriesPage from "../pages/AdminCategoriesPage";
 import AdminSettingsPage from "../pages/AdminSettingsPage";
+import AdminAccountsPage from "../pages/AdminAccountsPage";
 import WorkshopsPage from "../pages/WorkshopsPage";
 import CheckoutPage from "../pages/CheckoutPage";
 import OrdersPage from "../pages/OrdersPage";
@@ -64,16 +65,17 @@ export default function AppRouter() {
   <Route path="/settings" element={<RequireAuth><SettingsPage/></RequireAuth>}/>
   <Route path="/merchant" element={<RequireAuth roles={["merchant"]}><MerchantDashboardPage/></RequireAuth>}/>
   {adminEntryPath && <Route path={adminEntryPath} element={<AdminEntryPage/>}/>}
-  <Route path="/admin/dashboard" element={<RequireAuth roles={["admin"]}><AdminDashboardPage/></RequireAuth>}/>
-  <Route path="/admin/merchants" element={<RequireAuth roles={["admin"]}><AdminMerchantsPage/></RequireAuth>}/>
-  <Route path="/admin/products" element={<RequireAuth roles={["admin"]}><AdminProductsPage/></RequireAuth>}/>
-  <Route path="/admin/users" element={<RequireAuth roles={["admin"]}><AdminUsersPage/></RequireAuth>}/>
-  <Route path="/admin/orders" element={<RequireAuth roles={["admin"]}><AdminOrdersPage/></RequireAuth>}/>
-  <Route path="/admin/support" element={<RequireAuth roles={["admin"]}><AdminSupportPage/></RequireAuth>}/>
-  <Route path="/admin/notifications" element={<RequireAuth roles={["admin"]}><AdminNotificationsPage/></RequireAuth>}/>
-  <Route path="/admin/reports" element={<RequireAuth roles={["admin"]}><AdminReportsPage/></RequireAuth>}/>
-  <Route path="/admin/categories" element={<RequireAuth roles={["admin"]}><AdminCategoriesPage/></RequireAuth>}/>
-  <Route path="/admin/settings" element={<RequireAuth roles={["admin"]}><AdminSettingsPage/></RequireAuth>}/>
+  <Route path="/admin/dashboard" element={<RequireAuth roles={["admin","super_admin"]}><AdminDashboardPage/></RequireAuth>}/>
+  <Route path="/admin/merchants" element={<RequireAuth roles={["admin","super_admin"]}><AdminMerchantsPage/></RequireAuth>}/>
+  <Route path="/admin/products" element={<RequireAuth roles={["admin","super_admin"]}><AdminProductsPage/></RequireAuth>}/>
+  <Route path="/admin/users" element={<RequireAuth roles={["admin","super_admin"]}><AdminUsersPage/></RequireAuth>}/>
+  <Route path="/admin/orders" element={<RequireAuth roles={["admin","super_admin"]}><AdminOrdersPage/></RequireAuth>}/>
+  <Route path="/admin/support" element={<RequireAuth roles={["admin","super_admin"]}><AdminSupportPage/></RequireAuth>}/>
+  <Route path="/admin/notifications" element={<RequireAuth roles={["admin","super_admin"]}><AdminNotificationsPage/></RequireAuth>}/>
+  <Route path="/admin/reports" element={<RequireAuth roles={["admin","super_admin"]}><AdminReportsPage/></RequireAuth>}/>
+  <Route path="/admin/categories" element={<RequireAuth roles={["admin","super_admin"]}><AdminCategoriesPage/></RequireAuth>}/>
+  <Route path="/admin/settings" element={<RequireAuth roles={["admin","super_admin"]}><AdminSettingsPage/></RequireAuth>}/>
+  <Route path="/admin/accounts" element={<RequireAuth roles={["admin","super_admin"]}><AdminAccountsPage/></RequireAuth>}/>
   <Route path="/merchant/products" element={<RequireAuth roles={["merchant"]}><MerchantProductsPage/></RequireAuth>}/>
   <Route path="/merchant/orders" element={<RequireAuth roles={["merchant"]}><MerchantOrdersPage/></RequireAuth>}/>
   <Route path="/merchant/profile" element={<RequireAuth roles={["merchant"]}><MerchantProfilePage/></RequireAuth>}/>

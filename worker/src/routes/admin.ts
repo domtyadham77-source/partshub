@@ -1,19 +1,74 @@
 import type { Env } from "../index";
-type User={id:string;fullName:string;email:string;phone:string|null;role:"customer"|"merchant"|"admin";status:"active"|"pending"|"suspended";createdAt:string};
+type User={id:string;fullName:string;username:string;role:"super_admin"|"admin";status:"active"|"disabled";permissions:string[]};
 type MerchantRow={id:string;user_id:string;store_name:string;description:string;contact_phone:string|null;status:string;business_type:string;city:string;area:string;address_line:string};
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 const fail=(status:number,code:string,message:string)=>json({error:{code,message}},status);
-function cookieValue(request:Request){return request.headers.get("Cookie")?.split(";").map(x=>x.trim()).find(x=>x.startsWith("ph_session="))?.slice(11)||null;}
+function cookieValue(request:Request){return request.headers.get("Cookie")?.split(";").map(x=>x.trim()).find(x=>x.startsWith("ph_admin_session="))?.slice(17)||null;}
 async function digest(value:string){const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,"0")).join("");}
-async function readUser(request:Request,env:Env):Promise<User|null>{const token=cookieValue(request);if(!token)return null;const row=await env.DB.prepare("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.status!='suspended'").bind(await digest(token),new Date().toISOString()).first<any>();return row?{id:row.id,fullName:row.full_name,email:row.email,phone:row.phone,role:row.role,status:row.status,createdAt:row.created_at}:null;}
+async function readUser(request:Request,env:Env):Promise<User|null>{const token=cookieValue(request);if(!token)return null;const row=await env.DB.prepare("SELECT a.* FROM admin_sessions s JOIN admin_accounts a ON a.id=s.admin_account_id WHERE s.token_hash=? AND s.expires_at>? AND a.status='active'").bind(await digest(token),new Date().toISOString()).first<any>();if(!row)return null;const result=await env.DB.prepare("SELECT permission_key FROM admin_account_permissions WHERE admin_account_id=?").bind(row.id).all<{permission_key:string}>();return{id:row.id,fullName:row.full_name,username:row.username,role:row.role,status:row.status,permissions:row.role==="super_admin"?["*"]:(result.results||[]).map(item=>item.permission_key)};}
+const ADMIN_PERMISSION_KEYS=["dashboard.view","users.view","users.manage","orders.view","reports.view","notifications.view","notifications.send","support.view","support.manage","products.view","products.manage","merchants.view","merchants.manage"] as const;
+function passwordHash(password:string,salt:string,iterations=310000):Promise<string>{
+ return crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]).then(key=>crypto.subtle.deriveBits({name:"PBKDF2",salt:Uint8Array.from(salt.match(/.{2}/g)!.map(x=>parseInt(x,16))),iterations,hash:"SHA-256"},key,256)).then(bytes=>[...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,"0")).join(""));
+}
+function strongPassword(value:string){return value.length>=14&&value.length<=128&&/[a-z]/.test(value)&&/[A-Z]/.test(value)&&/[0-9]/.test(value)&&/[^A-Za-z0-9]/.test(value);}
 function randomToken(bytes=32){const data=new Uint8Array(bytes);crypto.getRandomValues(data);return [...data].map(b=>b.toString(16).padStart(2,"0")).join("");}
 function publicProduct(row:any){return{id:row.id,name:row.name,category:row.category,fitment:row.fitment,sku:row.sku,description:row.description,pricePiasters:row.price_piasters,stockQuantity:row.stock_quantity,status:row.status,seller:row.store_name,imageUrl:row.image_id?"/api/images/"+row.image_id:null,createdAt:row.created_at};}
-async function createNotification(env:Env,userId:string,title:string,message:string,type:"info"|"success"|"warning"="info",createdBy:string|null=null){try{await env.DB.prepare("INSERT INTO notifications(id,user_id,created_by,title,message,type) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),userId,createdBy,title,message,type).run();}catch{/* Notification failures must not block the primary action. */}}
+async function createNotification(env:Env,userId:string,title:string,message:string,type:"info"|"success"|"warning"="info",createdBy:string|null=null){void createdBy;try{await env.DB.prepare("INSERT INTO notifications(id,user_id,created_by,title,message,type) VALUES(?,?,NULL,?,?,?)").bind(crypto.randomUUID(),userId,title,message,type).run();}catch{/* Notification failures must not block the primary action. */}}
+const requiredPermission=(path:string,method:string):string|null=>{
+ if(path==="/api/admin/overview")return "dashboard.view";
+ if(path==="/api/admin/users")return method==="GET"?"users.view":"users.manage";
+ if(path==="/api/admin/orders")return "orders.view";
+ if(path==="/api/admin/reports")return "reports.view";
+ if(path==="/api/admin/notifications")return method==="GET"?"notifications.view":"notifications.send";
+ if(path==="/api/admin/support")return method==="GET"?"support.view":"support.manage";
+ if(path==="/api/admin/products")return method==="GET"?"products.view":"products.manage";
+ if(path==="/api/admin/merchants")return method==="GET"?"merchants.view":"merchants.manage";
+ if(path.startsWith("/api/admin/merchants/"))return "merchants.manage";
+ if(path.startsWith("/api/admin/products/"))return "products.manage";
+ if(path.startsWith("/api/admin/support/"))return "support.manage";
+ if(path.startsWith("/api/admin/users/"))return "users.manage";
+ return null;
+};
 export function matchesAdminRoute(path:string,method:string){return path.startsWith("/api/admin/")&&(method==="GET"||method==="POST");}
 export async function handleAdminRoute(request:Request,env:Env):Promise<Response|null>{const url=new URL(request.url);if(!matchesAdminRoute(url.pathname,request.method))return null;
 if(url.pathname.startsWith("/api/admin/")){
   const merchantParts=url.pathname.split("/").filter(Boolean);
-  const admin=await readUser(request,env);if(!admin)return fail(401,"UNAUTHENTICATED","Sign in to continue.");if(admin.role!=="admin"||admin.status!=="active")return fail(403,"ADMIN_ONLY","Administrator access is required.");
+  const admin=await readUser(request,env);if(!admin)return fail(401,"UNAUTHENTICATED","Sign in to continue.");const permission=requiredPermission(url.pathname,request.method);if(admin.role!=="super_admin"&&permission&&!admin.permissions.includes(permission))return fail(403,"PERMISSION_DENIED","Your administrator account does not have permission to perform this action.");
+  if(url.pathname==="/api/admin/accounts"&&admin.role!=="super_admin")return fail(403,"SUPER_ADMIN_ONLY","Only the Super Admin can manage administrator accounts.");
+  if(url.pathname==="/api/admin/accounts"&&request.method==="GET"){
+   const rows=await env.DB.prepare("SELECT id,username,full_name,role,status,created_at,last_login_at FROM admin_accounts ORDER BY created_at ASC").all<any>();
+   const accounts=await Promise.all((rows.results||[]).map(async row=>{const p=await env.DB.prepare("SELECT permission_key FROM admin_account_permissions WHERE admin_account_id=? ORDER BY permission_key").bind(row.id).all<any>();return{...row,permissions:(p.results||[]).map(x=>x.permission_key)};}));
+   return json({data:{items:accounts,availablePermissions:ADMIN_PERMISSION_KEYS}});
+  }
+  if(url.pathname==="/api/admin/accounts"&&request.method==="POST"){
+   let body:any;try{body=await request.json()}catch{return fail(400,"INVALID_JSON","Request body must be valid JSON.");}
+   const username=String(body.username||"").trim(),fullName=String(body.fullName||"").trim(),password=typeof body.password==="string"?body.password:"";
+   const permissions=Array.isArray(body.permissions)?[...new Set(body.permissions.filter((x:any)=>typeof x==="string"))] as string[]:[];
+   if(!/^[A-Za-z0-9._-]{3,40}$/.test(username)||fullName.length<2||fullName.length>100||!strongPassword(password)||permissions.some(x=>!(ADMIN_PERMISSION_KEYS as readonly string[]).includes(x)))return fail(422,"INVALID_ADMIN_ACCOUNT","Check the username, full name, strong password, and selected permissions.");
+   const allocation=await env.DB.prepare("UPDATE admin_account_sequence SET next_value=next_value+1 WHERE id=1 RETURNING next_value-1 AS allocated").first<{allocated:number}>();
+   if(!allocation)return fail(503,"ADMIN_SEQUENCE_UNAVAILABLE","Administrator ID sequence is unavailable.");
+   const id="ADMIN_"+String(allocation.allocated).padStart(4,"0"),salt=randomToken(16),hash=await passwordHash(password,salt);
+   try{
+    const statements=[env.DB.prepare("INSERT INTO admin_accounts(id,username,full_name,role,status,password_hash,password_salt,password_iterations,created_by) VALUES(?,?,?,'admin','active',?,?,310000,?)").bind(id,username,fullName,hash,salt,admin.id),...permissions.map(permission=>env.DB.prepare("INSERT INTO admin_account_permissions(admin_account_id,permission_key) VALUES(?,?)").bind(id,permission))];
+    await env.DB.batch(statements);
+   }catch{return fail(409,"ADMIN_ACCOUNT_CREATE_FAILED","The account could not be created. The username may already be in use.");}
+   return json({data:{id,username,fullName,role:"admin",status:"active",permissions}},201);
+  }
+  if(merchantParts.length===4&&merchantParts[0]==="api"&&merchantParts[1]==="admin"&&merchantParts[2]==="accounts"&&request.method==="POST"){
+   if(admin.role!=="super_admin")return fail(403,"SUPER_ADMIN_ONLY","Only the Super Admin can manage administrator accounts.");
+   const id=merchantParts[3];let body:any;try{body=await request.json()}catch{return fail(400,"INVALID_JSON","Request body must be valid JSON.");}
+   const target=await env.DB.prepare("SELECT id,role FROM admin_accounts WHERE id=?").bind(id).first<any>();
+   if(!target||target.role!=="admin")return fail(404,"EMPLOYEE_NOT_FOUND","Administrator employee was not found.");
+   const updates:string[]=[],values:any[]=[];
+   if(body.fullName!==undefined){const fullName=String(body.fullName).trim();if(fullName.length<2||fullName.length>100)return fail(422,"INVALID_FULL_NAME","Enter a valid full name.");updates.push("full_name=?");values.push(fullName);}
+   if(body.status!==undefined){if(!["active","disabled"].includes(body.status))return fail(422,"INVALID_STATUS","Choose active or disabled.");updates.push("status=?");values.push(body.status);}
+   if(body.password!==undefined){const password=String(body.password);if(!strongPassword(password))return fail(422,"WEAK_PASSWORD","Use at least 14 characters with uppercase, lowercase, a number, and a symbol.");const salt=randomToken(16);updates.push("password_hash=?","password_salt=?","password_iterations=310000");values.push(await passwordHash(password,salt),salt);}
+   if(body.permissions!==undefined){if(!Array.isArray(body.permissions)||body.permissions.some((x:any)=>typeof x!=="string"||!(ADMIN_PERMISSION_KEYS as readonly string[]).includes(x)))return fail(422,"INVALID_PERMISSIONS","One or more permissions are invalid.");}
+   if(updates.length){updates.push("updated_at=?");values.push(new Date().toISOString());values.push(id);await env.DB.prepare("UPDATE admin_accounts SET "+updates.join(",")+" WHERE id=?").bind(...values).run();}
+   if(body.permissions!==undefined){const permissions=[...new Set(body.permissions)] as string[];const statements=[env.DB.prepare("DELETE FROM admin_account_permissions WHERE admin_account_id=?").bind(id),...permissions.map(permission=>env.DB.prepare("INSERT INTO admin_account_permissions(admin_account_id,permission_key) VALUES(?,?)").bind(id,permission))];await env.DB.batch(statements);}
+   if(body.status==="disabled"||body.password!==undefined)await env.DB.prepare("DELETE FROM admin_sessions WHERE admin_account_id=?").bind(id).run();
+   return json({data:{success:true,id}});
+  }
   if(url.pathname==="/api/admin/overview"&&request.method==="GET"){
    const [users,merchants,products]=await Promise.all([
     env.DB.prepare("SELECT COUNT(*) AS total FROM users").first<any>(),
@@ -26,7 +81,7 @@ if(url.pathname.startsWith("/api/admin/")){
   if(url.pathname==="/api/admin/users"&&request.method==="GET"){
    const q=(url.searchParams.get("q")||"").trim().slice(0,80),role=url.searchParams.get("role")||"";
    let sql="SELECT id,full_name,email,phone,role,status,created_at FROM users WHERE 1=1";const values:string[]=[];
-   if(role&&["customer","merchant","admin"].includes(role)){sql+=" AND role=?";values.push(role);}
+   if(role&&["customer","merchant"].includes(role)){sql+=" AND role=?";values.push(role);}
    if(q){sql+=" AND (full_name LIKE ? OR email LIKE ?)";values.push("%"+q+"%","%"+q+"%");}
    sql+=" ORDER BY created_at DESC LIMIT 100";const result=await env.DB.prepare(sql).bind(...values).all<any>();return json({data:{items:result.results||[]}});
   }
@@ -63,7 +118,7 @@ if(url.pathname.startsWith("/api/admin/")){
    const userId=String(body.userId||""),title=String(body.title||"").trim(),message=String(body.message||"").trim(),type=String(body.type||"info");
    if(!userId||title.length<2||title.length>100||message.length<3||message.length>1000||!["info","success","warning"].includes(type))return fail(422,"INVALID_NOTIFICATION","Check the recipient, title, message, and type.");
    const target=await env.DB.prepare("SELECT id FROM users WHERE id=? AND status='active'").bind(userId).first();if(!target)return fail(404,"USER_NOT_FOUND","Active user was not found.");
-   const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO notifications(id,user_id,created_by,title,message,type) VALUES(?,?,?,?,?,?)").bind(id,userId,admin.id,title,message,type).run();return json({data:{id,success:true}},201);
+   const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO notifications(id,user_id,created_by,title,message,type) VALUES(?,?,NULL,?,?,?)").bind(id,userId,title,message,type).run();return json({data:{id,success:true}},201);
   }
   if(url.pathname==="/api/admin/notifications"&&request.method==="GET"){
    const rows=await env.DB.prepare("SELECT n.id,n.title,n.message,n.type,n.created_at,u.full_name,u.email FROM notifications n JOIN users u ON u.id=n.user_id ORDER BY n.created_at DESC LIMIT 100").all<any>();return json({data:{items:rows.results||[]}});

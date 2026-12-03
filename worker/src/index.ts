@@ -1,8 +1,8 @@
 import type { D1DatabaseLike } from "./db/connection";
 
 /** Runtime bindings supplied by the Cloudflare Pages Function environment. */
-export interface Env { DB:D1DatabaseLike; ALLOWED_ORIGIN?:string; SESSION_TTL_DAYS?:string; ADMIN_EMAIL?:string; ADMIN_PASSWORD?:string; ADMIN_ACCESS_PATH?:string }
-type PublicUser={id:string;fullName:string;email:string;phone:string|null;role:"customer"|"merchant"|"admin";status:"active"|"pending"|"suspended";createdAt:string};
+export interface Env { DB:D1DatabaseLike; ALLOWED_ORIGIN?:string; SESSION_TTL_DAYS?:string; ADMIN_ACCESS_PATH?:string; SUPER_ADMIN_BOOTSTRAP_TOKEN?:string }
+type PublicUser={id:string;fullName:string;email:string;phone:string|null;role:"customer"|"merchant";status:"active"|"pending"|"suspended";createdAt:string};
 const json=(data:unknown,status=200,headers:HeadersInit={})=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...headers}});
 const fail=(status:number,code:string,message:string)=>json({error:{code,message}},status);
 function corsHeaders(request:Request,env:Env){const origin=request.headers.get("Origin");const allowed=(env.ALLOWED_ORIGIN||"").split(",").map(v=>v.trim()).filter(Boolean);const headers=new Headers();if(origin&&allowed.includes(origin)){headers.set("Access-Control-Allow-Origin",origin);headers.set("Access-Control-Allow-Credentials","true");headers.set("Vary","Origin");}headers.set("Access-Control-Allow-Methods","GET,POST,OPTIONS");headers.set("Access-Control-Allow-Headers","Content-Type");headers.set("Access-Control-Max-Age","86400");return headers;}
@@ -26,6 +26,7 @@ async function allowAuthAttempt(request:Request,env:Env,scope:string,limit:numbe
 }
 
 import { handleAuthRoute } from "./routes/auth";
+import { handleAdminAuthRoute } from "./routes/admin-auth";
 import { handleOrdersRoute } from "./routes/orders";
 import { handleNotificationsRoute } from "./routes/notifications";
 import { handleSupportRoute } from "./routes/support";
@@ -44,7 +45,7 @@ import { handleUsersRoute } from "./routes/users";
 type MerchantRow={id:string;user_id:string;store_name:string;description:string;contact_phone:string|null;status:string;business_type:string;city:string;area:string;address_line:string};
 function publicProduct(row:any){return{id:row.id,name:row.name,category:row.category,fitment:row.fitment,sku:row.sku,description:row.description,pricePiasters:row.price_piasters,stockQuantity:row.stock_quantity,status:row.status,seller:row.store_name,imageUrl:row.image_id?"/api/images/"+row.image_id:null,createdAt:row.created_at};}
 async function merchantFor(request:Request,env:Env,allowPending=false){const user=await readUser(request,env);if(!user)return{error:fail(401,"UNAUTHENTICATED","Sign in to continue.")};if(user.role!=="merchant")return{error:fail(403,"MERCHANT_ONLY","A merchant account is required.")};const merchant=await env.DB.prepare("SELECT * FROM merchant_profiles WHERE user_id=?").bind(user.id).first<MerchantRow>();if(!merchant)return{error:fail(404,"MERCHANT_PROFILE_MISSING","Merchant profile was not found.")};if(merchant.status!=="active"&&!allowPending)return{error:fail(403,"MERCHANT_NOT_APPROVED","Your seller account must be approved before managing listings.")};return{user,merchant};}
-async function readUser(request:Request,env:Env){const token=cookieValue(request,"ph_session");if(!token||!env.ADMIN_EMAIL)return null;const hash=await digest(token);const row=await env.DB.prepare("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.status='active' AND u.role='admin' AND lower(u.email)=?").bind(hash,new Date().toISOString(),env.ADMIN_EMAIL.trim().toLowerCase()).first<any>();return row?publicUser(row):null;}
+async function readUser(request:Request,env:Env){const token=cookieValue(request,"ph_session");if(!token)return null;const hash=await digest(token);const row=await env.DB.prepare("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.status='active' AND u.role='merchant'").bind(hash,new Date().toISOString()).first<any>();return row?publicUser(row):null;}
 async function createSession(userId:string,env:Env){const token=randomToken();const days=Math.min(30,Math.max(1,Number(env.SESSION_TTL_DAYS)||14));const expires=new Date(Date.now()+days*86400000).toISOString();await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(crypto.randomUUID(),userId,await digest(token),expires).run();return {token,expires};}
 function cookie(token:string,maxAge:number){return `ph_session=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}`;}
 function clearCookie(){return "ph_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0";}
@@ -72,7 +73,8 @@ async function handle(request:Request,env:Env):Promise<Response>{
   const categoriesResponse=await handleCategoriesRoute(request,env);if(categoriesResponse)return categoriesResponse;
   const searchResponse=await handleSearchRoute(request,env);if(searchResponse)return searchResponse;
   const usersResponse=await handleUsersRoute(request,env);if(usersResponse)return usersResponse;
-  const authResponse = await handleAuthRoute(request, env);
+  const adminAuthResponse = await handleAdminAuthRoute(request, env); if (adminAuthResponse) return adminAuthResponse;
+ const authResponse = await handleAuthRoute(request, env);
  if (authResponse) return authResponse;
  if (request.method !== "POST") return fail(405, "METHOD_NOT_ALLOWED", "Method not allowed.");
  try { await request.json(); } catch { return fail(400, "INVALID_JSON", "Request body must be valid JSON."); }
