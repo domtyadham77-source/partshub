@@ -136,7 +136,12 @@ export async function handleAdminAuthRoute(request: Request, env: Env): Promise<
   const password = typeof body.password === "string" ? body.password : "";
   if (!username || !password || username.length > 40 || password.length > 128) return fail(401, "INVALID_CREDENTIALS", "The username or password is incorrect.");
   const row = await env.DB.prepare("SELECT * FROM admin_accounts WHERE username=? COLLATE NOCASE").bind(username).first<any>();
-  if (!row || row.status !== "active") return fail(401, "INVALID_CREDENTIALS", "The username or password is incorrect.");
+  if (!row) {
+    const initialized = await env.DB.prepare("SELECT id FROM admin_accounts WHERE role='super_admin' LIMIT 1").first<{id:string}>();
+    if (!initialized) return fail(503, "SUPER_ADMIN_NOT_INITIALIZED", "The Super Admin account has not been initialized yet.");
+    return fail(401, "INVALID_CREDENTIALS", "The username or password is incorrect.");
+  }
+  if (row.status !== "active") return fail(401, "INVALID_CREDENTIALS", "The username or password is incorrect.");
   const iterations = Number(row.password_iterations) || ITERATIONS;
   const validHash = /^[a-f0-9]{32}$/i.test(String(row.password_salt || ""))
     && /^[a-f0-9]{64}$/i.test(String(row.password_hash || ""))
