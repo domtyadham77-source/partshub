@@ -39,31 +39,29 @@ const logos: Record<string,string> = {
   "xiaomi": "/brand-logos/xiaomi.png"
 };
 
-const fallbackPhotos: Record<string,string> = {
-  "chevrolet": "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1000&q=85",
-  "chery": "https://images.unsplash.com/photo-1621007947382-bb3c3994e3fb?auto=format&fit=crop&w=1000&q=85",
-  "geely": "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1000&q=85",
-  "byd": "https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&w=1000&q=85",
-  "jac": "https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=1000&q=85",
-  "isuzu": "https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=1000&q=85"
-};
-
 const extraMakes = [
-  {id:"chevrolet",name:"Chevrolet"},{id:"hyundai",name:"Hyundai"},{id:"kia",name:"Kia"},{id:"nissan",name:"Nissan"},
-  {id:"toyota",name:"Toyota"},{id:"mitsubishi",name:"Mitsubishi"},{id:"renault",name:"Renault"},{id:"peugeot",name:"Peugeot"},
-  {id:"fiat",name:"Fiat"},{id:"opel",name:"Opel"},{id:"suzuki",name:"Suzuki"},{id:"skoda",name:"Škoda"},
-  {id:"volkswagen",name:"Volkswagen"},{id:"mg",name:"MG"},{id:"chery",name:"Chery"},{id:"geely",name:"Geely"},
-  {id:"byd",name:"BYD"},{id:"jac",name:"JAC"},{id:"isuzu",name:"Isuzu"},{id:"mercedes-benz",name:"Mercedes-Benz"}
+  {id:"hyundai",name:"Hyundai"},{id:"kia",name:"Kia"},{id:"nissan",name:"Nissan"},
+  {id:"toyota",name:"Toyota"},{id:"mitsubishi",name:"Mitsubishi"},{id:"renault",name:"Renault"},
+  {id:"peugeot",name:"Peugeot"},{id:"fiat",name:"Fiat"},{id:"opel",name:"Opel"},
+  {id:"suzuki",name:"Suzuki"},{id:"skoda",name:"Škoda"},{id:"volkswagen",name:"Volkswagen"},
+  {id:"mg",name:"MG"},{id:"mercedes-benz",name:"Mercedes-Benz"},{id:"honda",name:"Honda"},
+  {id:"bmw",name:"BMW"},{id:"audi",name:"Audi"},{id:"volvo",name:"Volvo"},
+  {id:"ford",name:"Ford"},{id:"mazda",name:"Mazda"},{id:"jeep",name:"Jeep"},
+  {id:"citroen",name:"Citroën"},{id:"seat",name:"SEAT"},{id:"mini",name:"MINI"},
+  {id:"lexus",name:"Lexus"},{id:"alfa-romeo",name:"Alfa Romeo"},{id:"baic",name:"BAIC"},
+  {id:"cupra",name:"CUPRA"},{id:"ds-automobiles",name:"DS Automobiles"},{id:"kgm",name:"KGM"},
+  {id:"proton",name:"Proton"},{id:"subaru",name:"Subaru"},{id:"jaguar",name:"Jaguar"},
+  {id:"xiaomi",name:"Xiaomi"}
 ];
 
 export default function VehicleMakeCards({compact=false}:{compact?:boolean}) {
   const {t}=useLanguage();
   return <div className={`vehicle-card-grid make-card-grid ${compact?"make-card-grid-compact":""}`}>
-    {extraMakes.map((make,index)=>{
+    {extraMakes.filter(make=>logos[make.id]).map((make,index)=>{
       const logo=logos[make.id];
       const hasModels=!!vehicleCatalog.find(x=>x.id===make.id)?.models.length;
-      return <Link key={make.id} data-scroll-reveal className={`vehicle-card make-card make-logo-card ${logo?"has-brand-logo":"has-fallback-photo"}`} to={`/cars?make=${make.id}`}>
-        <img src={logo || fallbackPhotos[make.id] || fallbackPhotos.chevrolet} alt={t(make.name)+" logo"} loading="lazy"/>
+      return <Link key={make.id} data-scroll-reveal className="vehicle-card make-card make-logo-card has-brand-logo" to={`/cars?make=${make.id}`}>
+        <img src={logo} alt={t(make.name)+" logo"} loading="lazy"/>
         <span className="vehicle-card-copy"><small>{String(index+1).padStart(2,"0")} / {t("MANUFACTURER")}</small><strong>{t(make.name)}</strong><em>{hasModels?t("Choose a model and year"):t("Verified vehicle data coming soon")}</em></span>
         <ArrowUpRight className="vehicle-card-arrow" size={20}/>
       </Link>;
