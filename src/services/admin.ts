@@ -13,6 +13,8 @@ export const adminService={
  categories:()=>apiRequest<{items:Array<{id:string;nameAr:string;nameEn:string;slug:string;appliesTo:string}>}>("/categories"),
  createCategory:(input:{nameAr:string;nameEn:string;slug:string;appliesTo:string})=>apiRequest<{success:true;id:string}>("/admin/product-categories",{method:"POST",body:input}),
  createSubcategory:(input:{categoryId:string;nameAr:string;nameEn:string;slug:string})=>apiRequest<{success:true;id:string}>("/admin/product-subcategories",{method:"POST",body:input}),
+ updateCategory:(id:string,input:{nameAr:string;nameEn:string;slug:string})=>apiRequest<{success:true}>("/admin/product-categories/"+encodeURIComponent(id),{method:"PATCH",body:input}),
+ updateSubcategory:(id:string,input:{nameAr:string;nameEn:string;slug:string})=>apiRequest<{success:true}>("/admin/product-subcategories/"+encodeURIComponent(id),{method:"PATCH",body:input}),
  disableCategory:(id:string)=>apiRequest<{success:true}>(`/admin/product-categories/${encodeURIComponent(id)}`,{method:"DELETE"}),
  disableSubcategory:(id:string)=>apiRequest<{success:true}>(`/admin/product-subcategories/${encodeURIComponent(id)}`,{method:"DELETE"}),
  orders:(status="")=>apiRequest<{items:Array<{id:string;order_number:string;status:string;total_piasters:number;created_at:string;customer_name:string;store_name:string}>}>(`/admin/orders?status=${encodeURIComponent(status)}`),
