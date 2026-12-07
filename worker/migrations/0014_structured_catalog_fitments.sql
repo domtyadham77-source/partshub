@@ -172,3 +172,22 @@ VALUES
   ('cat-body','الهيكل والإضاءة','Body & Lighting','body-lighting','all',60),
   ('cat-oils','الزيوت والصيانة','Oils & Maintenance','oils-maintenance','all',70),
   ('cat-interior','الإكسسوارات والصالون','Accessories & Interior','accessories-interior','all',80);
+
+-- Initial Egyptian-market manufacturer directory. Models and generations are
+-- intentionally added only after their market/year specifications are checked.
+INSERT OR IGNORE INTO catalog_makes(id,name_ar,name_en,slug,market_scope,source_title,sort_order) VALUES
+ ('make-chevrolet','شيفروليه','Chevrolet','chevrolet','egypt','Initial Egyptian-market manufacturer directory',10),
+ ('make-hyundai','هيونداي','Hyundai','hyundai','egypt','Initial Egyptian-market manufacturer directory',20),
+ ('make-mercedes-benz','مرسيدس بنز','Mercedes-Benz','mercedes-benz','egypt','Initial Egyptian-market manufacturer directory',30),
+ ('make-toyota','تويوتا','Toyota','toyota','egypt','Initial Egyptian-market manufacturer directory',40),
+ ('make-honda','هوندا','Honda','honda','egypt','Initial Egyptian-market manufacturer directory',50),
+ ('make-kia','كيا','Kia','kia','egypt','Initial Egyptian-market manufacturer directory',60),
+ ('make-opel','أوبل','Opel','opel','egypt','Initial Egyptian-market manufacturer directory',70),
+ ('make-nissan','نيسان','Nissan','nissan','egypt','Initial Egyptian-market manufacturer directory',80),
+ ('make-renault','رينو','Renault','renault','egypt','Initial Egyptian-market manufacturer directory',90),
+ ('make-peugeot','بيجو','Peugeot','peugeot','egypt','Initial Egyptian-market manufacturer directory',100),
+ ('make-mitsubishi','ميتسوبيشي','Mitsubishi','mitsubishi','egypt','Initial Egyptian-market manufacturer directory',110),
+ ('make-suzuki','سوزوكي','Suzuki','suzuki','egypt','Initial Egyptian-market manufacturer directory',120),
+ ('make-skoda','سكودا','Skoda','skoda','egypt','Initial Egyptian-market manufacturer directory',130),
+ ('make-volkswagen','فولكس فاجن','Volkswagen','volkswagen','egypt','Initial Egyptian-market manufacturer directory',140),
+ ('make-fiat','فيات','Fiat','fiat','egypt','Initial Egyptian-market manufacturer directory',150);
