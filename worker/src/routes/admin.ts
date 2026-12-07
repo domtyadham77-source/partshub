@@ -83,6 +83,7 @@ if(url.pathname.startsWith("/api/admin/")){
    const sourceTitle=String(body.sourceTitle||"").trim().slice(0,180),sourceUrl=String(body.sourceUrl||"").trim().slice(0,1000),notes=String(body.notes||"").trim().slice(0,1000);
    if(!["confirmed","unverified","incompatible"].includes(verificationStatus))return fail(422,"INVALID_VERIFICATION_STATUS","Choose a valid compatibility status.");
    if(verificationStatus==="confirmed"&&(!sourceTitle||!sourceUrl))return fail(422,"VERIFICATION_SOURCE_REQUIRED","A source title and source URL are required to confirm compatibility.");
+   if(verificationStatus==="confirmed"){try{const source=new URL(sourceUrl);if(!["http:","https:"].includes(source.protocol))throw new Error();}catch{return fail(422,"INVALID_SOURCE_URL","Enter a valid HTTP or HTTPS verification source URL.");}}
    const now=new Date().toISOString();
    const result=await env.DB.prepare("UPDATE product_vehicle_fitments SET verification_status=?,verification_source_title=?,verification_source_url=?,verification_notes=?,verified_by=?,verified_at=?,updated_at=? WHERE id=?").bind(verificationStatus,sourceTitle,sourceUrl,notes,admin.id,verificationStatus==="confirmed"?now:null,now,fitmentId).run();
    return result.meta.changes?json({data:{success:true,verificationStatus}}):fail(404,"FITMENT_NOT_FOUND","Product compatibility entry was not found.");
