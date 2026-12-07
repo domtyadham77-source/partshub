@@ -16,7 +16,7 @@ export default function VehicleMakeCards({compact=false}:{compact?:boolean}){
  const {t,language}=useLanguage();const [makes,setMakes]=useState<CatalogMake[]>([]);
  useEffect(()=>{vehicleCatalogService.makes().then(setMakes).catch(()=>setMakes([]));},[]);
  if(!makes.length)return <div className="vehicle-catalog-empty">{t("Vehicle manufacturers are being prepared. Please check back soon.")}</div>;
- return <div className={\`vehicle-card-grid make-card-grid \${compact?"make-card-grid-compact":""}\`}>
+ return <div className={`vehicle-card-grid make-card-grid ${compact?"make-card-grid-compact":""}`}>
   {makes.map((make,index)=>{
    const image=make.logo_url||photos[make.slug]||photos.hyundai;
    return <Link key={make.id} data-scroll-reveal className="vehicle-card make-card" to={"/cars?make="+encodeURIComponent(make.slug)}>
