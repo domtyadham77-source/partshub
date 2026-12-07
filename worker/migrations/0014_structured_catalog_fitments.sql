@@ -215,3 +215,21 @@ INSERT OR IGNORE INTO product_categories
   (id,name_ar,name_en,slug,applies_to,sort_order)
 VALUES
   ('cat-workshop-supplies','معدات ومستلزمات الورش','Workshop Equipment & Supplies','workshop-supplies','workshop',90);
+
+-- Normalize product image storage across environments. This safely handles both
+-- the legacy one-image table and the already-upgraded ordered gallery schema.
+ALTER TABLE product_images RENAME TO product_images_legacy;
+CREATE TABLE product_images (
+  id TEXT PRIMARY KEY,
+  product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  content_type TEXT NOT NULL CHECK(content_type IN ('image/jpeg','image/png','image/webp')),
+  byte_size INTEGER NOT NULL CHECK(byte_size>0 AND byte_size<=1000000),
+  image_data BLOB NOT NULL,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+INSERT INTO product_images(id,product_id,content_type,byte_size,image_data,sort_order,created_at)
+ SELECT id,product_id,content_type,byte_size,image_data,0,created_at FROM product_images_legacy;
+DROP TABLE product_images_legacy;
+CREATE INDEX IF NOT EXISTS idx_product_images_product_order
+  ON product_images(product_id,sort_order,id);
