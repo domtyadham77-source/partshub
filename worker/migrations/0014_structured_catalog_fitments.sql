@@ -221,8 +221,8 @@ VALUES
 CREATE TABLE IF NOT EXISTS product_gallery_images (
   id TEXT PRIMARY KEY,
   product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-  content_type TEXT NOT NULL CHECK(content_type IN ('image/jpeg','image/png','image/webp')),
-  byte_size INTEGER NOT NULL CHECK(byte_size>0 AND byte_size<=1000000),
+  content_type TEXT NOT NULL,
+  byte_size INTEGER NOT NULL CHECK(byte_size>0),
   image_data BLOB NOT NULL,
   sort_order INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
