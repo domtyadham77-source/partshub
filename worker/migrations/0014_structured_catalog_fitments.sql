@@ -210,3 +210,8 @@ INSERT OR IGNORE INTO catalog_engine_variants(id,generation_id,name_ar,name_en,e
  ('engine-aveo-1498-automatic','generation-chevrolet-aveo-2018-2020','1.5 لتر بنزين · أوتوماتيك','1.5L Petrol · Automatic',1498,'','petrol','automatic',2018,2020,'egypt','Chevrolet Egypt / Middle East 2019 Aveo brochure','https://www.chevroletarabia.com/content/dam/chevrolet/middle-east/egypt/english/index/cars/2019-aveo/mov/02-pdfs/aveo.pdf',20),
  ('engine-elantra-ad-1600','generation-hyundai-elantra-ad-2024-2026','1.6 MPI بنزين','1.6 MPI Petrol',1600,'','petrol','automatic',2024,2026,'egypt','Hyundai Egypt Elantra AD brochure; confirm exact model-year availability','https://hyundai-egypt.net/wp-content/uploads/2024/08/Elantra-AD-Brochure_updated.pdf',10),
  ('engine-mercedes-c180-1595','generation-mercedes-c180-w205-2015','1.595 لتر بنزين · C180','1.595L Petrol · C180',1595,'','petrol','other',2015,2015,'import','Mercedes-Benz C-Class technical environmental certificate; confirm exact import-market variant','https://group.mercedes-benz.com/documents/sustainability/product/daimler-environmental-certificate-mb-c-class.pdf',10);
+
+INSERT OR IGNORE INTO product_categories
+  (id,name_ar,name_en,slug,applies_to,sort_order)
+VALUES
+  ('cat-workshop-supplies','معدات ومستلزمات الورش','Workshop Equipment & Supplies','workshop-supplies','workshop',90);
