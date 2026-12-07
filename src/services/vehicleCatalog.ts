@@ -10,3 +10,9 @@ export const vehicleCatalogService={
  generations:(modelId:string)=>apiRequest<{items:CatalogGeneration[]}>(`/vehicle-catalog/generations?modelId=${encodeURIComponent(modelId)}`).then(x=>x.items),
  engines:(generationId:string)=>apiRequest<{items:CatalogEngine[]}>(`/vehicle-catalog/engines?generationId=${encodeURIComponent(generationId)}`).then(x=>x.items),
 };
+
+export const vehicleCatalogAdminService={
+ create:(kind:"makes"|"models"|"generations"|"engines",input:Record<string,unknown>)=>apiRequest<{success:true;id:string}>("/admin/vehicle-catalog/"+kind,{method:"POST",body:input}),
+ update:(kind:"makes"|"models"|"generations"|"engines",id:string,input:Record<string,unknown>)=>apiRequest<{success:true}>("/admin/vehicle-catalog/"+kind+"/"+encodeURIComponent(id),{method:"PATCH",body:input}),
+ disable:(kind:"makes"|"models"|"generations"|"engines",id:string)=>apiRequest<{success:true}>("/admin/vehicle-catalog/"+kind+"/"+encodeURIComponent(id),{method:"DELETE"}),
+};
