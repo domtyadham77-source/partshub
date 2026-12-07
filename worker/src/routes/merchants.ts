@@ -63,10 +63,23 @@ if(url.pathname.startsWith("/api/merchant/")){
   }
   if(url.pathname==="/api/merchant/products"&&request.method==="POST"){
    let body:any;try{body=await request.json()}catch{return fail(400,"INVALID_JSON","Request body must be valid JSON.");}
-   const name=String(body.name||"").trim(),category=String(body.category||""),fitment=String(body.fitment||"").trim(),description=String(body.description||"").trim(),sku=String(body.sku||"").trim()||null,price=Number(body.pricePiasters),stock=Number(body.stockQuantity??0);
-   if(name.length<3||name.length>140||!["car_parts","motorcycle_parts","workshop"].includes(category)||fitment.length>160||description.length>3000||!Number.isSafeInteger(price)||price<1||!Number.isSafeInteger(stock)||stock<0||stock>1000000)return fail(422,"INVALID_PRODUCT","Check the product name, category, price, and stock quantity.");
-   const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO products(id,merchant_id,name,category,fitment,sku,description,price_piasters,stock_quantity,status) VALUES(?,?,?,?,?,?,?,?,?,'draft')").bind(id,merchant.id,name,category,fitment,sku,description,price,stock).run();
-   return json({data:{id,status:"draft"}},201);
+   const name=String(body.name||"").trim(),category=String(body.category||""),fitment=String(body.fitment||"").trim(),description=String(body.description||"").trim(),oem=String(body.oemPartNumber||"").trim().toUpperCase(),fitmentType=String(body.fitmentType||"vehicle_specific"),categoryId=String(body.categoryId||"").trim()||null,subcategoryId=String(body.subcategoryId||"").trim()||null,price=Number(body.pricePiasters),stock=Number(body.stockQuantity??0);
+   const fitments=Array.isArray(body.fitments)?body.fitments:[];
+   if(name.length<3||name.length>140||!["car_parts","motorcycle_parts","workshop"].includes(category)||fitment.length>160||description.length>3000||oem.length<2||oem.length>100||!["vehicle_specific","universal","not_applicable"].includes(fitmentType)||!Number.isSafeInteger(price)||price<1||!Number.isSafeInteger(stock)||stock<0||stock>1000000)return fail(422,"INVALID_PRODUCT","Check the product name, OEM part number, category, price, and stock quantity.");
+   if(fitmentType==="vehicle_specific"&&fitments.length===0)return fail(422,"FITMENT_REQUIRED","Add at least one vehicle compatibility entry, or mark the part as universal.");
+   if(fitments.length>50)return fail(422,"TOO_MANY_FITMENTS","A product can have up to 50 compatibility entries.");
+   for(const fitmentEntry of fitments){
+    const generationId=String(fitmentEntry.generationId||"").trim(),engineId=String(fitmentEntry.engineVariantId||"").trim();
+    if(!generationId)return fail(422,"INVALID_FITMENT","Each compatibility entry needs a vehicle generation.");
+    const generation=await env.DB.prepare("SELECT id FROM catalog_generations WHERE id=? AND is_active=1").bind(generationId).first();
+    if(!generation)return fail(422,"INVALID_FITMENT","A selected vehicle generation is unavailable.");
+    if(engineId){const engine=await env.DB.prepare("SELECT id FROM catalog_engine_variants WHERE id=? AND generation_id=? AND is_active=1").bind(engineId,generationId).first();if(!engine)return fail(422,"INVALID_FITMENT","A selected engine does not belong to its generation.");}
+   }
+   const id=crypto.randomUUID(),sku="PH-"+merchant.id.replace(/-/g,"").slice(0,6).toUpperCase()+"-"+randomToken(5).toUpperCase();
+   const statements=[env.DB.prepare("INSERT INTO products(id,merchant_id,name,category,fitment,sku,oem_part_number,fitment_type,category_id,subcategory_id,description,price_piasters,stock_quantity,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,'draft')").bind(id,merchant.id,name,category,fitment,sku,oem,fitmentType,categoryId,subcategoryId,description,price,stock)];
+   for(const entry of fitments){statements.push(env.DB.prepare("INSERT INTO product_vehicle_fitments(id,product_id,generation_id,engine_variant_id,year_from,year_to,trim,verification_status) VALUES(?,?,?,?,?,?,?,'unverified')").bind(crypto.randomUUID(),id,String(entry.generationId),String(entry.engineVariantId||"")||null,entry.yearFrom?Number(entry.yearFrom):null,entry.yearTo?Number(entry.yearTo):null,String(entry.trim||"").slice(0,100)));}
+   await env.DB.batch(statements);
+   return json({data:{id,sku,status:"draft"}},201);
   }
   const segments=url.pathname.split("/").filter(Boolean);
   if(segments.length===4&&segments[0]==="api"&&segments[1]==="merchant"&&segments[2]==="products"){
