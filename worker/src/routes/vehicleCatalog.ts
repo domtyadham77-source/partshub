@@ -62,11 +62,17 @@ export async function handleVehicleCatalogRoute(request:Request,env:Env):Promise
   for(const field of def.fields){
    let value=body[field];
    if(field==="is_active")value=value===undefined?1:(value?1:0);
+   else if(field==="market_scope")value=clean(value||"egypt",40);
+   else if(field==="fuel_type")value=clean(value||"petrol",30);
+   else if(field==="transmission")value=clean(value||"other",30);
    else if(field==="sort_order")value=Number.isFinite(Number(value))?Math.trunc(Number(value)):0;
    else if(field==="year_from"||field==="year_to"||field==="engine_cc")value=value===""||value===undefined?null:Number(value);
    else value=clean(value,field.includes("url")?1000:field.startsWith("name_")?120:180);
    values.push(value??(field==="engine_cc"||field==="year_from"||field==="year_to"?null:""));
   }
+  const required=kindValue==="makes"?["name_ar","name_en","slug"]:kindValue==="models"?["make_id","name_ar","name_en","slug"]:kindValue==="generations"?["model_id","name_ar","name_en","slug","year_from","year_to"]:["generation_id","name_en"];
+  if(required.some(field=>!body[field]&&body[field]!==0))return fail(422,"REQUIRED_CATALOG_FIELDS","Complete all required catalogue fields.");
+  if(kindValue==="generations"&&(Number(body.year_to)<Number(body.year_from)||Number(body.year_from)<1900||Number(body.year_to)>2100))return fail(422,"INVALID_YEAR_RANGE","Enter a valid production year range.");
   const id=crypto.randomUUID(),columns=["id",...def.fields],marks=columns.map(()=>"?").join(",");
   await env.DB.prepare("INSERT INTO "+def.table+"("+columns.join(",")+") VALUES("+marks+")").bind(id,...values).run();
   return json({data:{success:true,id}},201);
