@@ -32,17 +32,17 @@ export async function handleVehicleCatalogRoute(request:Request,env:Env):Promise
   }
   if(kind==="models"){
    const makeId=clean(url.searchParams.get("makeId"),128);if(!makeId)return fail(400,"MAKE_REQUIRED","Choose a manufacturer.");
-   const rows=await env.DB.prepare("SELECT id,make_id,name_ar,name_en,slug,image_url,market_scope FROM catalog_models WHERE make_id=? AND is_active=1 ORDER BY sort_order,name_en").bind(makeId).all<any>();
+   const rows=await env.DB.prepare("SELECT md.id,md.make_id,md.name_ar,md.name_en,md.slug,md.image_url,md.market_scope FROM catalog_models md JOIN catalog_makes mk ON mk.id=md.make_id WHERE md.make_id=? AND md.is_active=1 AND mk.is_active=1 ORDER BY md.sort_order,md.name_en").bind(makeId).all<any>();
    return json({data:{items:rows.results||[]}});
   }
   if(kind==="generations"){
    const modelId=clean(url.searchParams.get("modelId"),128);if(!modelId)return fail(400,"MODEL_REQUIRED","Choose a model.");
-   const rows=await env.DB.prepare("SELECT id,model_id,name_ar,name_en,slug,year_from,year_to,image_url,market_scope FROM catalog_generations WHERE model_id=? AND is_active=1 ORDER BY sort_order,year_from").bind(modelId).all<any>();
+   const rows=await env.DB.prepare("SELECT g.id,g.model_id,g.name_ar,g.name_en,g.slug,g.year_from,g.year_to,g.image_url,g.market_scope FROM catalog_generations g JOIN catalog_models md ON md.id=g.model_id JOIN catalog_makes mk ON mk.id=md.make_id WHERE g.model_id=? AND g.is_active=1 AND md.is_active=1 AND mk.is_active=1 ORDER BY g.sort_order,g.year_from").bind(modelId).all<any>();
    return json({data:{items:rows.results||[]}});
   }
   if(kind==="engines"){
    const generationId=clean(url.searchParams.get("generationId"),128);if(!generationId)return fail(400,"GENERATION_REQUIRED","Choose a model generation.");
-   const rows=await env.DB.prepare("SELECT id,generation_id,name_ar,name_en,engine_cc,engine_code,fuel_type,transmission,year_from,year_to FROM catalog_engine_variants WHERE generation_id=? AND is_active=1 ORDER BY sort_order,engine_cc,name_en").bind(generationId).all<any>();
+   const rows=await env.DB.prepare("SELECT ev.id,ev.generation_id,ev.name_ar,ev.name_en,ev.engine_cc,ev.engine_code,ev.fuel_type,ev.transmission,ev.year_from,ev.year_to FROM catalog_engine_variants ev JOIN catalog_generations g ON g.id=ev.generation_id JOIN catalog_models md ON md.id=g.model_id JOIN catalog_makes mk ON mk.id=md.make_id WHERE ev.generation_id=? AND ev.is_active=1 AND g.is_active=1 AND md.is_active=1 AND mk.is_active=1 ORDER BY ev.sort_order,ev.engine_cc,ev.name_en").bind(generationId).all<any>();
    return json({data:{items:rows.results||[]}});
   }
   return fail(404,"CATALOG_NOT_FOUND","Catalogue section was not found.");
