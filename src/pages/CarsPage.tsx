@@ -3,6 +3,7 @@ import {useSearchParams} from "react-router-dom";
 import MainLayout from "../components/layout/MainLayout";
 import Badge from "../components/ui/Badge";
 import ProductGrid from "../components/products/ProductGrid";
+import VehicleMakeCards from "../components/vehicles/VehicleMakeCards";
 import type {Product} from "../types/product";
 import {productsService} from "../services/products";
 import {vehicleCatalogService,type CatalogMake,type CatalogModel,type CatalogGeneration,type CatalogEngine} from "../services/vehicleCatalog";
@@ -29,7 +30,7 @@ export default function CarsPage(){
   <Badge>{t("PARTS HUB VEHICLE FINDER")}</Badge><h1>{t("Find parts for your exact vehicle.")}</h1><p>{t("Choose your manufacturer, model and generation. Engine details appear only when needed.")}</p>
   {catalogError&&<div className="catalog-state catalog-error" role="alert">{catalogError}</div>}
   <div className="vehicle-step" id="vehicle-make-step"><div className="vehicle-step-heading"><div><span className="vehicle-step-kicker">{t("STEP 1")}</span><h2>{t("Choose manufacturer")}</h2></div>{makeId&&<button className="vehicle-back-button" onClick={reset}>{t("Start over")}</button>}</div>
-   <select className="ph-input" value={makeId} onChange={e=>setMakeId(e.target.value)}><option value="">{t("Choose manufacturer")}</option>{makes.map(x=><option key={x.id} value={x.id}>{language==="ar"?x.name_ar:x.name_en}</option>)}</select>
+   {make?<div className="vehicle-choice-summary"><strong>{language==="ar"?make.name_ar:make.name_en}</strong></div>:<VehicleMakeCards makes={makes}/>}
   </div>
   {make&&<div className="vehicle-step" id="vehicle-model-step"><div className="vehicle-step-heading"><div><span className="vehicle-step-kicker">{t("STEP 2")}</span><h2>{t("Choose model")}</h2></div></div><select className="ph-input" value={modelId} onChange={e=>setModelId(e.target.value)}><option value="">{t("Choose model")}</option>{models.map(x=><option key={x.id} value={x.id}>{language==="ar"?x.name_ar:x.name_en}</option>)}</select></div>}
   {model&&<div className="vehicle-step" id="vehicle-generation-step"><div className="vehicle-step-heading"><div><span className="vehicle-step-kicker">{t("STEP 3")}</span><h2>{t("Choose year / generation")}</h2></div></div><select className="ph-input" value={generationId} onChange={e=>setGenerationId(e.target.value)}><option value="">{t("Choose generation")}</option>{generations.map(x=><option key={x.id} value={x.id}>{(language==="ar"?x.name_ar:x.name_en)+" · "+x.year_from+"–"+x.year_to}</option>)}</select></div>}
