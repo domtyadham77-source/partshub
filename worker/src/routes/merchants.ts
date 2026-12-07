@@ -94,7 +94,7 @@ if(url.pathname.startsWith("/api/merchant/")){
     let body:any;try{body=await request.json()}catch{return fail(400,"INVALID_JSON","Request body must be valid JSON.");}
     const name=String(body.name??item.name).trim(),fitment=String(body.fitment??item.fitment).trim(),description=String(body.description??item.description).trim(),oem=String(body.oemPartNumber??item.oem_part_number).trim().toUpperCase(),price=Number(body.pricePiasters??item.price_piasters),stock=Number(body.stockQuantity??item.stock_quantity);
     if(name.length<3||name.length>140||fitment.length>160||description.length>3000||oem.length<2||oem.length>100||!Number.isSafeInteger(price)||price<1||!Number.isSafeInteger(stock)||stock<0||stock>1000000)return fail(422,"INVALID_PRODUCT","Check the product name, price, and stock quantity.");
-    await env.DB.prepare("undefined").bind(name,fitment,description,oem,price,stock,new Date().toISOString(),id).run();return json({data:{success:true}});
+    await env.DB.prepare("UPDATE products SET name=?,fitment=?,description=?,oem_part_number=?,price_piasters=?,stock_quantity=?,updated_at=? WHERE id=?").bind(name,fitment,description,oem,price,stock,new Date().toISOString(),id).run();return json({data:{success:true}});
    }
   }
   return fail(404,"NOT_FOUND","Merchant endpoint not found.");
