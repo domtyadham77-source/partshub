@@ -12,9 +12,10 @@ const photos:Record<string,string>={
  nissan:"https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1000&q=85",
  toyota:"https://images.unsplash.com/photo-1621007947382-bb3c3994e3fb?auto=format&fit=crop&w=1000&q=85"
 };
-export default function VehicleMakeCards({compact=false}:{compact?:boolean}){
- const {t,language}=useLanguage();const [makes,setMakes]=useState<CatalogMake[]>([]);
- useEffect(()=>{vehicleCatalogService.makes().then(setMakes).catch(()=>setMakes([]));},[]);
+export default function VehicleMakeCards({compact=false,makes:providedMakes}:{compact?:boolean;makes?:CatalogMake[]}){
+ const {t,language}=useLanguage();const [loadedMakes,setLoadedMakes]=useState<CatalogMake[]>([]);
+ const makes=providedMakes??loadedMakes;
+ useEffect(()=>{if(!providedMakes)vehicleCatalogService.makes().then(setLoadedMakes).catch(()=>setLoadedMakes([]));},[providedMakes]);
  if(!makes.length)return <div className="vehicle-catalog-empty">{t("Vehicle manufacturers are being prepared. Please check back soon.")}</div>;
  return <div className={`vehicle-card-grid make-card-grid ${compact?"make-card-grid-compact":""}`}>
   {makes.map((make,index)=>{
