@@ -78,6 +78,7 @@ CREATE TABLE IF NOT EXISTS catalog_engine_variants (
     CHECK(fuel_type IN ('petrol','diesel','hybrid','electric','other')),
   transmission TEXT NOT NULL DEFAULT 'other'
     CHECK(transmission IN ('manual','automatic','cvt','dual_clutch','other')),
+  market_scope TEXT NOT NULL DEFAULT 'egypt',
   year_from INTEGER,
   year_to INTEGER,
   source_title TEXT NOT NULL DEFAULT '',
