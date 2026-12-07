@@ -1,24 +1,51 @@
--- Parts Hub structured vehicle catalogue, product fitments and managed categories.
--- Additive migration: preserves legacy fitment and vehicle_variant_id during transition.
+-- Canonical structured vehicle catalogue, product fitments and managed categories.
+-- New names deliberately avoid collisions with legacy vehicle_* and product_fitments
+-- schemas that differ between Preview and Production. All legacy data remains intact.
 
 ALTER TABLE products ADD COLUMN oem_part_number TEXT NOT NULL DEFAULT '';
 CREATE UNIQUE INDEX IF NOT EXISTS idx_products_merchant_sku_unique
   ON products(merchant_id, sku)
   WHERE sku IS NOT NULL AND trim(sku) <> '';
 
-ALTER TABLE vehicle_brands ADD COLUMN market_scope TEXT NOT NULL DEFAULT 'egypt';
-ALTER TABLE vehicle_brands ADD COLUMN source_title TEXT NOT NULL DEFAULT '';
-ALTER TABLE vehicle_brands ADD COLUMN source_url TEXT NOT NULL DEFAULT '';
-
-ALTER TABLE vehicle_models ADD COLUMN generation_group TEXT NOT NULL DEFAULT '';
-ALTER TABLE vehicle_models ADD COLUMN image_url TEXT NOT NULL DEFAULT '';
-ALTER TABLE vehicle_models ADD COLUMN market_scope TEXT NOT NULL DEFAULT 'egypt';
-ALTER TABLE vehicle_models ADD COLUMN source_title TEXT NOT NULL DEFAULT '';
-ALTER TABLE vehicle_models ADD COLUMN source_url TEXT NOT NULL DEFAULT '';
-
-CREATE TABLE IF NOT EXISTS vehicle_generations (
+CREATE TABLE IF NOT EXISTS catalog_makes (
   id TEXT PRIMARY KEY,
-  model_id TEXT NOT NULL REFERENCES vehicle_models(id) ON DELETE CASCADE,
+  name_ar TEXT NOT NULL,
+  name_en TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  logo_url TEXT NOT NULL DEFAULT '',
+  market_scope TEXT NOT NULL DEFAULT 'egypt',
+  source_title TEXT NOT NULL DEFAULT '',
+  source_url TEXT NOT NULL DEFAULT '',
+  is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0,1)),
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_catalog_makes_active_sort
+  ON catalog_makes(is_active, sort_order, name_en);
+
+CREATE TABLE IF NOT EXISTS catalog_models (
+  id TEXT PRIMARY KEY,
+  make_id TEXT NOT NULL REFERENCES catalog_makes(id) ON DELETE CASCADE,
+  name_ar TEXT NOT NULL,
+  name_en TEXT NOT NULL,
+  slug TEXT NOT NULL,
+  image_url TEXT NOT NULL DEFAULT '',
+  market_scope TEXT NOT NULL DEFAULT 'egypt',
+  source_title TEXT NOT NULL DEFAULT '',
+  source_url TEXT NOT NULL DEFAULT '',
+  is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0,1)),
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  UNIQUE(make_id, slug)
+);
+CREATE INDEX IF NOT EXISTS idx_catalog_models_make_active
+  ON catalog_models(make_id, is_active, sort_order, name_en);
+
+CREATE TABLE IF NOT EXISTS catalog_generations (
+  id TEXT PRIMARY KEY,
+  model_id TEXT NOT NULL REFERENCES catalog_models(id) ON DELETE CASCADE,
   name_ar TEXT NOT NULL,
   name_en TEXT NOT NULL,
   slug TEXT NOT NULL,
@@ -35,18 +62,20 @@ CREATE TABLE IF NOT EXISTS vehicle_generations (
   UNIQUE(model_id, slug),
   CHECK(year_to >= year_from)
 );
-CREATE INDEX IF NOT EXISTS idx_vehicle_generations_model_active
-  ON vehicle_generations(model_id, is_active, sort_order, year_from);
+CREATE INDEX IF NOT EXISTS idx_catalog_generations_model_active
+  ON catalog_generations(model_id, is_active, sort_order, year_from);
 
-CREATE TABLE IF NOT EXISTS vehicle_engine_variants (
+CREATE TABLE IF NOT EXISTS catalog_engine_variants (
   id TEXT PRIMARY KEY,
-  generation_id TEXT NOT NULL REFERENCES vehicle_generations(id) ON DELETE CASCADE,
+  generation_id TEXT NOT NULL REFERENCES catalog_generations(id) ON DELETE CASCADE,
   name_ar TEXT NOT NULL DEFAULT '',
   name_en TEXT NOT NULL,
   engine_cc INTEGER CHECK(engine_cc IS NULL OR engine_cc BETWEEN 50 AND 20000),
   engine_code TEXT NOT NULL DEFAULT '',
-  fuel_type TEXT NOT NULL DEFAULT 'petrol' CHECK(fuel_type IN ('petrol','diesel','hybrid','electric','other')),
-  transmission TEXT NOT NULL DEFAULT 'other' CHECK(transmission IN ('manual','automatic','cvt','dual_clutch','other')),
+  fuel_type TEXT NOT NULL DEFAULT 'petrol'
+    CHECK(fuel_type IN ('petrol','diesel','hybrid','electric','other')),
+  transmission TEXT NOT NULL DEFAULT 'other'
+    CHECK(transmission IN ('manual','automatic','cvt','dual_clutch','other')),
   year_from INTEGER,
   year_to INTEGER,
   source_title TEXT NOT NULL DEFAULT '',
@@ -59,14 +88,14 @@ CREATE TABLE IF NOT EXISTS vehicle_engine_variants (
   CHECK(year_to IS NULL OR year_to BETWEEN 1900 AND 2100),
   CHECK(year_from IS NULL OR year_to IS NULL OR year_to >= year_from)
 );
-CREATE INDEX IF NOT EXISTS idx_vehicle_engines_generation_active
-  ON vehicle_engine_variants(generation_id, is_active, sort_order, engine_cc);
+CREATE INDEX IF NOT EXISTS idx_catalog_engines_generation_active
+  ON catalog_engine_variants(generation_id, is_active, sort_order, engine_cc);
 
-CREATE TABLE IF NOT EXISTS product_fitments (
+CREATE TABLE IF NOT EXISTS product_vehicle_fitments (
   id TEXT PRIMARY KEY,
   product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-  generation_id TEXT NOT NULL REFERENCES vehicle_generations(id) ON DELETE RESTRICT,
-  engine_variant_id TEXT REFERENCES vehicle_engine_variants(id) ON DELETE RESTRICT,
+  generation_id TEXT NOT NULL REFERENCES catalog_generations(id) ON DELETE RESTRICT,
+  engine_variant_id TEXT REFERENCES catalog_engine_variants(id) ON DELETE RESTRICT,
   year_from INTEGER,
   year_to INTEGER,
   trim TEXT NOT NULL DEFAULT '',
@@ -83,12 +112,12 @@ CREATE TABLE IF NOT EXISTS product_fitments (
   CHECK(year_to IS NULL OR year_to BETWEEN 1900 AND 2100),
   CHECK(year_from IS NULL OR year_to IS NULL OR year_to >= year_from)
 );
-CREATE INDEX IF NOT EXISTS idx_product_fitments_product_status
-  ON product_fitments(product_id, verification_status);
-CREATE INDEX IF NOT EXISTS idx_product_fitments_generation_status
-  ON product_fitments(generation_id, verification_status);
-CREATE INDEX IF NOT EXISTS idx_product_fitments_engine_status
-  ON product_fitments(engine_variant_id, verification_status);
+CREATE INDEX IF NOT EXISTS idx_product_vehicle_fitments_product_status
+  ON product_vehicle_fitments(product_id, verification_status);
+CREATE INDEX IF NOT EXISTS idx_product_vehicle_fitments_generation_status
+  ON product_vehicle_fitments(generation_id, verification_status);
+CREATE INDEX IF NOT EXISTS idx_product_vehicle_fitments_engine_status
+  ON product_vehicle_fitments(engine_variant_id, verification_status);
 
 CREATE TABLE IF NOT EXISTS product_categories (
   id TEXT PRIMARY KEY,
