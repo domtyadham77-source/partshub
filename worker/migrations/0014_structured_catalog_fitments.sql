@@ -3,6 +3,8 @@
 -- schemas that differ between Preview and Production. All legacy data remains intact.
 
 ALTER TABLE products ADD COLUMN oem_part_number TEXT NOT NULL DEFAULT '';
+ALTER TABLE products ADD COLUMN fitment_type TEXT NOT NULL DEFAULT 'vehicle_specific'
+  CHECK(fitment_type IN ('vehicle_specific','universal','not_applicable'));
 CREATE UNIQUE INDEX IF NOT EXISTS idx_products_merchant_sku_unique
   ON products(merchant_id, sku)
   WHERE sku IS NOT NULL AND trim(sku) <> '';
@@ -153,6 +155,8 @@ CREATE TABLE IF NOT EXISTS product_subcategories (
 CREATE INDEX IF NOT EXISTS idx_product_subcategories_category_active
   ON product_subcategories(category_id, is_active, sort_order, name_en);
 
+ALTER TABLE products ADD COLUMN category_id TEXT
+  REFERENCES product_categories(id) ON DELETE SET NULL;
 ALTER TABLE products ADD COLUMN subcategory_id TEXT
   REFERENCES product_subcategories(id) ON DELETE SET NULL;
 
