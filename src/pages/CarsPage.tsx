@@ -12,9 +12,10 @@ import "../styles/catalog.css";
 export default function CarsPage(){
  const {t}=useLanguage();const [params,setParams]=useSearchParams();
  const [makes,setMakes]=useState<CatalogMake[]>([]);const [models,setModels]=useState<CatalogModel[]>([]);const [generations,setGenerations]=useState<CatalogGeneration[]>([]);const [engines,setEngines]=useState<CatalogEngine[]>([]);
- const [makeId,setMakeId]=useState(params.get("make")||"");const [modelId,setModelId]=useState("");const [generationId,setGenerationId]=useState("");const [engineId,setEngineId]=useState("");
+ const [makeId,setMakeId]=useState("");const [modelId,setModelId]=useState("");const [generationId,setGenerationId]=useState("");const [engineId,setEngineId]=useState("");
  const [query,setQuery]=useState("");const [items,setItems]=useState<Product[]>([]);const [loading,setLoading]=useState(false);const [error,setError]=useState("");const [catalogError,setCatalogError]=useState("");
  useEffect(()=>{vehicleCatalogService.makes().then(setMakes).catch(e=>setCatalogError(e instanceof Error?e.message:"Unable to load vehicle manufacturers."));},[]);
+ useEffect(()=>{const slug=params.get("make");if(slug&&makes.length&&!makeId){const match=makes.find(x=>x.slug===slug||x.id===slug);if(match)setMakeId(match.id);}},[params,makes,makeId]);
  useEffect(()=>{setModelId("");setGenerationId("");setEngineId("");setModels([]);setGenerations([]);setEngines([]);if(makeId)vehicleCatalogService.models(makeId).then(setModels).catch(()=>setModels([]));},[makeId]);
  useEffect(()=>{setGenerationId("");setEngineId("");setGenerations([]);setEngines([]);if(modelId)vehicleCatalogService.generations(modelId).then(setGenerations).catch(()=>setGenerations([]));},[modelId]);
  useEffect(()=>{setEngineId("");setEngines([]);if(generationId)vehicleCatalogService.engines(generationId).then(setEngines).catch(()=>setEngines([]));},[generationId]);
