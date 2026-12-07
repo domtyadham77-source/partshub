@@ -21,7 +21,7 @@ export default function MerchantProductsPage(){
  async function load(){setLoading(true);setError("");try{setItems(await merchantService.listProducts())}catch(err){setError(err instanceof ApiRequestError?err.message:"Unable to load your inventory.")}finally{setLoading(false)}}
  useEffect(()=>{if(user?.status==="active")void load();else setLoading(false)},[user?.status]);
  useEffect(()=>{vehicleCatalogService.makes().then(setMakes).catch(()=>setMakes([]));categoriesService.list().then(rows=>{setProductCategories(rows);if(rows[0])setCategoryId(rows[0].id)}).catch(()=>setProductCategories([]));},[]);
- useEffect(()=>{const allowed=productCategories.filter(x=>x.appliesTo==="all"||x.appliesTo===category);if(!allowed.some(x=>x.id===categoryId))setCategoryId(allowed[0]?.id||"");},[category,productCategories,categoryId]);
+ useEffect(()=>{const allowed=productCategories.filter(x=>x.appliesTo==="all"||x.appliesTo===category);if(!allowed.some(x=>x.id===categoryId)){const preferred=productCategories.find(x=>x.appliesTo===category)||productCategories.find(x=>x.appliesTo==="all");setCategoryId(preferred?.id||"");}},[category,productCategories,categoryId]);
  useEffect(()=>{setSubcategoryId("");setSubcategories([]);if(categoryId)categoriesService.subcategories(categoryId).then(setSubcategories).catch(()=>setSubcategories([]));},[categoryId]);
  useEffect(()=>{setModelId("");setGenerationId("");setEngineId("");setModels([]);setGenerations([]);setEngines([]);if(makeId)vehicleCatalogService.models(makeId).then(setModels).catch(()=>setModels([]));},[makeId]);
  useEffect(()=>{setGenerationId("");setEngineId("");setGenerations([]);setEngines([]);if(modelId)vehicleCatalogService.generations(modelId).then(setGenerations).catch(()=>setGenerations([]));},[modelId]);
