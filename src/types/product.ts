@@ -5,6 +5,8 @@ export type Product = {
   name: string;
   category: ProductCategory;
   fitment: string;
+  oemPartNumber?: string;
+  fitments?: Array<{makeNameAr:string;makeNameEn:string;modelNameAr:string;modelNameEn:string;generationNameAr:string;generationNameEn:string;generationYearFrom:number;generationYearTo:number;engineNameAr?:string;engineNameEn?:string;engineCc?:number|null;engineCode?:string}>;
   price: number;
   seller: string;
   rating?: number;
