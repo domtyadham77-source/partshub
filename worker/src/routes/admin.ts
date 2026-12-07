@@ -89,7 +89,7 @@ if(url.pathname.startsWith("/api/admin/")){
   }
   if(url.pathname==="/api/admin/products"&&request.method==="GET"){
    const status=url.searchParams.get("status")||"draft";if(!["draft","active","archived"].includes(status))return fail(400,"INVALID_STATUS","Choose a valid product status.");
-   const result=await env.DB.prepare("SELECT p.*,m.store_name,(SELECT id FROM product_images WHERE product_id=p.id ORDER BY sort_order,id LIMIT 1) AS image_id FROM products p JOIN merchant_profiles m ON m.id=p.merchant_id WHERE p.status=? ORDER BY p.created_at ASC LIMIT 100").bind(status).all<any>();
+   const result=await env.DB.prepare("SELECT p.*,m.store_name,(SELECT id FROM product_gallery_images WHERE product_id=p.id ORDER BY sort_order,id LIMIT 1) AS image_id FROM products p JOIN merchant_profiles m ON m.id=p.merchant_id WHERE p.status=? ORDER BY p.created_at ASC LIMIT 100").bind(status).all<any>();
    const items=result.results||[];
    for(const item of items){const rows=await env.DB.prepare("SELECT pf.id,pf.generation_id,pf.engine_variant_id,pf.verification_status,pf.verification_source_title,pf.verification_source_url,pf.verification_notes,mk.name_en AS make_name,md.name_en AS model_name,g.name_en AS generation_name,g.year_from,g.year_to,ev.name_en AS engine_name,ev.engine_cc,ev.engine_code FROM product_vehicle_fitments pf JOIN catalog_generations g ON g.id=pf.generation_id JOIN catalog_models md ON md.id=g.model_id JOIN catalog_makes mk ON mk.id=md.make_id LEFT JOIN catalog_engine_variants ev ON ev.id=pf.engine_variant_id WHERE pf.product_id=? ORDER BY mk.sort_order,md.sort_order,g.sort_order").bind(item.id).all<any>();item.fitments=rows.results||[];}
    return json({data:{items:items.map(publicProduct)}});
