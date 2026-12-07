@@ -67,9 +67,9 @@ export async function handleVehicleCatalogRoute(request:Request,env:Env):Promise
    else value=clean(value,field.includes("url")?1000:field.startsWith("name_")?120:180);
    values.push(value??(field==="engine_cc"||field==="year_from"||field==="year_to"?null:""));
   }
-  const columns=["id",...def.fields],marks=columns.map(()=>"?").join(",");
-  const result=await env.DB.prepare("INSERT INTO "+def.table+"("+columns.join(",")+") VALUES("+marks+")").bind(crypto.randomUUID(),...values).run();
-  return json({data:{success:true,id:result.meta.last_row_id?String(result.meta.last_row_id):undefined}},201);
+  const id=crypto.randomUUID(),columns=["id",...def.fields],marks=columns.map(()=>"?").join(",");
+  await env.DB.prepare("INSERT INTO "+def.table+"("+columns.join(",")+") VALUES("+marks+")").bind(id,...values).run();
+  return json({data:{success:true,id}},201);
  }
  if(request.method==="PATCH"){
   if(!id)return fail(400,"ID_REQUIRED","A catalogue record ID is required.");
