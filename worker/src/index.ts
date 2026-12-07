@@ -5,7 +5,7 @@ export interface Env { DB:D1DatabaseLike; ALLOWED_ORIGIN?:string; SESSION_TTL_DA
 type PublicUser={id:string;fullName:string;email:string;phone:string|null;role:"customer"|"merchant"|"admin";status:"active"|"pending"|"suspended";createdAt:string};
 const json=(data:unknown,status=200,headers:HeadersInit={})=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...headers}});
 const fail=(status:number,code:string,message:string)=>json({error:{code,message}},status);
-function corsHeaders(request:Request,env:Env){const origin=request.headers.get("Origin");const allowed=(env.ALLOWED_ORIGIN||"").split(",").map(v=>v.trim()).filter(Boolean);const headers=new Headers();if(origin&&allowed.includes(origin)){headers.set("Access-Control-Allow-Origin",origin);headers.set("Access-Control-Allow-Credentials","true");headers.set("Vary","Origin");}headers.set("Access-Control-Allow-Methods","GET,POST,OPTIONS");headers.set("Access-Control-Allow-Headers","Content-Type");headers.set("Access-Control-Max-Age","86400");return headers;}
+function corsHeaders(request:Request,env:Env){const origin=request.headers.get("Origin");const allowed=(env.ALLOWED_ORIGIN||"").split(",").map(v=>v.trim()).filter(Boolean);const headers=new Headers();if(origin&&allowed.includes(origin)){headers.set("Access-Control-Allow-Origin",origin);headers.set("Access-Control-Allow-Credentials","true");headers.set("Vary","Origin");}headers.set("Access-Control-Allow-Methods","GET,POST,PATCH,DELETE,OPTIONS");headers.set("Access-Control-Allow-Headers","Content-Type");headers.set("Access-Control-Max-Age","86400");return headers;}
 function secureHeaders(response:Response){const h=new Headers(response.headers);h.set("X-Content-Type-Options","nosniff");h.set("Referrer-Policy","strict-origin-when-cross-origin");h.set("X-Frame-Options","DENY");h.set("Permissions-Policy","camera=(), microphone=(), geolocation=()");return new Response(response.body,{status:response.status,statusText:response.statusText,headers:h});}
 function cookieValue(request:Request,name:string){return request.headers.get("Cookie")?.split(";").map(x=>x.trim()).find(x=>x.startsWith(name+"="))?.slice(name.length+1)||null;}
 function hex(bytes:ArrayBuffer){return [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,"0")).join("");}
@@ -33,6 +33,7 @@ import { handleAdminRoute } from "./routes/admin";
 import { handleMerchantRoute } from "./routes/merchants";
 import { handleUploadsRoute } from "./routes/uploads";
 import { handleProductsRoute } from "./routes/products";
+import { handleVehicleCatalogRoute } from "./routes/vehicleCatalog";
 import { handleCartRoute } from "./routes/cart";
 import { handleFavoritesRoute } from "./routes/favorites";
 import { handlePaymentsRoute } from "./routes/payments";
@@ -64,6 +65,7 @@ async function handle(request:Request,env:Env):Promise<Response>{
   const adminResponse=await handleAdminRoute(request,env);if(adminResponse)return adminResponse;
   const merchantResponse=await handleMerchantRoute(request,env);if(merchantResponse)return merchantResponse;
   const uploadsResponse=await handleUploadsRoute(request,env);if(uploadsResponse)return uploadsResponse;
+  const catalogResponse=await handleVehicleCatalogRoute(request,env);if(catalogResponse)return catalogResponse;
   const productsResponse=await handleProductsRoute(request,env);if(productsResponse)return productsResponse;
   const cartResponse=await handleCartRoute(request,env);if(cartResponse)return cartResponse;
   const favoritesResponse=await handleFavoritesRoute(request,env);if(favoritesResponse)return favoritesResponse;
