@@ -6,7 +6,7 @@ const definitions={
  makes:{table:"catalog_makes",fields:["name_ar","name_en","slug","logo_url","market_scope","source_title","source_url","is_active","sort_order"]},
  models:{table:"catalog_models",fields:["make_id","name_ar","name_en","slug","image_url","market_scope","source_title","source_url","is_active","sort_order"]},
  generations:{table:"catalog_generations",fields:["model_id","name_ar","name_en","slug","year_from","year_to","image_url","market_scope","source_title","source_url","is_active","sort_order"]},
- engines:{table:"catalog_engine_variants",fields:["generation_id","name_ar","name_en","engine_cc","engine_code","fuel_type","transmission","year_from","year_to","source_title","source_url","is_active","sort_order"]}
+ engines:{table:"catalog_engine_variants",fields:["generation_id","name_ar","name_en","engine_cc","engine_code","fuel_type","transmission","market_scope","year_from","year_to","source_title","source_url","is_active","sort_order"]}
 } as const;
 type Kind=keyof typeof definitions;
 function cookieValue(request:Request){return request.headers.get("Cookie")?.split(";").map(x=>x.trim()).find(x=>x.startsWith("ph_session="))?.slice(11)||null;}
@@ -42,7 +42,7 @@ export async function handleVehicleCatalogRoute(request:Request,env:Env):Promise
   }
   if(kind==="engines"){
    const generationId=clean(url.searchParams.get("generationId"),128);if(!generationId)return fail(400,"GENERATION_REQUIRED","Choose a model generation.");
-   const rows=await env.DB.prepare("SELECT ev.id,ev.generation_id,ev.name_ar,ev.name_en,ev.engine_cc,ev.engine_code,ev.fuel_type,ev.transmission,ev.year_from,ev.year_to FROM catalog_engine_variants ev JOIN catalog_generations g ON g.id=ev.generation_id JOIN catalog_models md ON md.id=g.model_id JOIN catalog_makes mk ON mk.id=md.make_id WHERE ev.generation_id=? AND ev.is_active=1 AND g.is_active=1 AND md.is_active=1 AND mk.is_active=1 ORDER BY ev.sort_order,ev.engine_cc,ev.name_en").bind(generationId).all<any>();
+   const rows=await env.DB.prepare("SELECT ev.id,ev.generation_id,ev.name_ar,ev.name_en,ev.engine_cc,ev.engine_code,ev.fuel_type,ev.transmission,ev.market_scope,ev.year_from,ev.year_to FROM catalog_engine_variants ev JOIN catalog_generations g ON g.id=ev.generation_id JOIN catalog_models md ON md.id=g.model_id JOIN catalog_makes mk ON mk.id=md.make_id WHERE ev.generation_id=? AND ev.is_active=1 AND g.is_active=1 AND md.is_active=1 AND mk.is_active=1 ORDER BY ev.sort_order,ev.engine_cc,ev.name_en").bind(generationId).all<any>();
    return json({data:{items:rows.results||[]}});
   }
   return fail(404,"CATALOG_NOT_FOUND","Catalogue section was not found.");
