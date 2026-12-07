@@ -67,6 +67,7 @@ if(url.pathname.startsWith("/api/merchant/")){
    const fitments=Array.isArray(body.fitments)?body.fitments:[];
    if(name.length<3||name.length>140||!["car_parts","motorcycle_parts","workshop"].includes(category)||fitment.length>160||description.length>3000||oem.length<2||oem.length>100||!["vehicle_specific","universal","not_applicable"].includes(fitmentType)||!Number.isSafeInteger(price)||price<1||!Number.isSafeInteger(stock)||stock<0||stock>1000000)return fail(422,"INVALID_PRODUCT","Check the product name, OEM part number, category, price, and stock quantity.");
    if(category==="workshop"&&fitmentType!=="not_applicable")return fail(422,"INVALID_FITMENT_TYPE","Workshop supplies do not require vehicle compatibility.");
+   if(category==="motorcycle_parts"&&fitmentType!=="universal")return fail(422,"MOTORCYCLE_CATALOG_PENDING","Motorcycle-specific compatibility is not enabled yet; list this item as universal.");
    if(category!=="workshop"&&fitmentType==="not_applicable")return fail(422,"INVALID_FITMENT_TYPE","Vehicle parts must be vehicle-specific or universal.");
    if(fitmentType==="vehicle_specific"&&fitments.length===0)return fail(422,"FITMENT_REQUIRED","Add at least one vehicle compatibility entry, or mark the part as universal.");
    if(fitments.length>50)return fail(422,"TOO_MANY_FITMENTS","A product can have up to 50 compatibility entries.");
