@@ -77,10 +77,22 @@ if(url.pathname.startsWith("/api/admin/")){
    const status=String(body.status||""),note=String(body.adminNote||"").trim();if(!["in_progress","resolved","closed"].includes(status)||note.length>1000)return fail(422,"INVALID_TICKET_UPDATE","Choose a valid status and a note up to 1,000 characters.");
    const ticket=await env.DB.prepare("SELECT user_id,ticket_number FROM support_tickets WHERE id=?").bind(id).first<any>();if(!ticket)return fail(404,"TICKET_NOT_FOUND","Support ticket was not found.");const result=await env.DB.prepare("UPDATE support_tickets SET status=?,admin_note=?,updated_at=? WHERE id=?").bind(status,note,new Date().toISOString(),id).run();if(!result.meta.changes)return fail(404,"TICKET_NOT_FOUND","Support ticket was not found.");await createNotification(env,ticket.user_id,"Support request updated",`Your support request ${ticket.ticket_number} is now ${status.replace("_"," ")}.`,status==="resolved"?"success":"info",admin.id);return json({data:{success:true,status}});
   }
+  if(merchantParts.length===5&&merchantParts[0]==="api"&&merchantParts[1]==="admin"&&merchantParts[2]==="product-fitments"&&merchantParts[4]==="verification"&&request.method==="POST"){
+   const fitmentId=merchantParts[3];let body:any;try{body=await request.json()}catch{return fail(400,"INVALID_JSON","Request body must be valid JSON.");}
+   const verificationStatus=String(body.verificationStatus||"");
+   const sourceTitle=String(body.sourceTitle||"").trim().slice(0,180),sourceUrl=String(body.sourceUrl||"").trim().slice(0,1000),notes=String(body.notes||"").trim().slice(0,1000);
+   if(!["confirmed","unverified","incompatible"].includes(verificationStatus))return fail(422,"INVALID_VERIFICATION_STATUS","Choose a valid compatibility status.");
+   if(verificationStatus==="confirmed"&&(!sourceTitle||!sourceUrl))return fail(422,"VERIFICATION_SOURCE_REQUIRED","A source title and source URL are required to confirm compatibility.");
+   const now=new Date().toISOString();
+   const result=await env.DB.prepare("UPDATE product_vehicle_fitments SET verification_status=?,verification_source_title=?,verification_source_url=?,verification_notes=?,verified_by=?,verified_at=?,updated_at=? WHERE id=?").bind(verificationStatus,sourceTitle,sourceUrl,notes,admin.id,verificationStatus==="confirmed"?now:null,now,fitmentId).run();
+   return result.meta.changes?json({data:{success:true,verificationStatus}}):fail(404,"FITMENT_NOT_FOUND","Product compatibility entry was not found.");
+  }
   if(url.pathname==="/api/admin/products"&&request.method==="GET"){
    const status=url.searchParams.get("status")||"draft";if(!["draft","active","archived"].includes(status))return fail(400,"INVALID_STATUS","Choose a valid product status.");
    const result=await env.DB.prepare("SELECT p.*,m.store_name,(SELECT id FROM product_images WHERE product_id=p.id ORDER BY sort_order,id LIMIT 1) AS image_id FROM products p JOIN merchant_profiles m ON m.id=p.merchant_id WHERE p.status=? ORDER BY p.created_at ASC LIMIT 100").bind(status).all<any>();
-   return json({data:{items:(result.results||[]).map(publicProduct)}});
+   const items=result.results||[];
+   for(const item of items){const rows=await env.DB.prepare("SELECT pf.id,pf.generation_id,pf.engine_variant_id,pf.verification_status,pf.verification_source_title,pf.verification_source_url,pf.verification_notes,mk.name_en AS make_name,md.name_en AS model_name,g.name_en AS generation_name,g.year_from,g.year_to,ev.name_en AS engine_name,ev.engine_cc,ev.engine_code FROM product_vehicle_fitments pf JOIN catalog_generations g ON g.id=pf.generation_id JOIN catalog_models md ON md.id=g.model_id JOIN catalog_makes mk ON mk.id=md.make_id LEFT JOIN catalog_engine_variants ev ON ev.id=pf.engine_variant_id WHERE pf.product_id=? ORDER BY mk.sort_order,md.sort_order,g.sort_order").bind(item.id).all<any>();item.fitments=rows.results||[];}
+   return json({data:{items:items.map(publicProduct)}});
   }
   if(url.pathname==="/api/admin/merchants"&&request.method==="GET"){
    const status=url.searchParams.get("status")||"pending";if(!["pending","active","rejected","suspended"].includes(status))return fail(400,"INVALID_STATUS","Choose a valid merchant status.");
@@ -102,6 +114,7 @@ if(url.pathname.startsWith("/api/admin/")){
    const product=await env.DB.prepare("SELECT p.id,m.user_id AS merchant_user_id,m.status AS merchant_status,u.status AS user_status FROM products p JOIN merchant_profiles m ON m.id=p.merchant_id JOIN users u ON u.id=m.user_id WHERE p.id=?").bind(id).first<any>();
    if(!product)return fail(404,"PRODUCT_NOT_FOUND","Product listing was not found.");
    if(status==="active"&&(product.merchant_status!=="active"||product.user_status!=="active"))return fail(409,"MERCHANT_NOT_APPROVED","Approve the merchant before activating product listings.");
+   if(status==="active"){const listing=await env.DB.prepare("SELECT fitment_type FROM products WHERE id=?").bind(id).first<any>();if(listing?.fitment_type==="vehicle_specific"){const verified=await env.DB.prepare("SELECT id FROM product_vehicle_fitments WHERE product_id=? AND verification_status='confirmed' LIMIT 1").bind(id).first();if(!verified)return fail(409,"FITMENT_NOT_CONFIRMED","Confirm at least one vehicle compatibility entry before publishing this product.");}}
    await env.DB.prepare("UPDATE products SET status=?,updated_at=? WHERE id=?").bind(status,new Date().toISOString(),id).run();await createNotification(env,product.merchant_user_id,"Product listing reviewed",status==="active"?"Your product listing is now visible in the marketplace.":"Your product listing was archived by marketplace moderation.",status==="active"?"success":"warning",admin.id);return json({data:{success:true,status}});
   }
   return fail(404,"NOT_FOUND","Admin endpoint not found.");
