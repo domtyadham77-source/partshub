@@ -73,6 +73,7 @@ export async function handleVehicleCatalogRoute(request:Request,env:Env):Promise
   const required=kindValue==="makes"?["name_ar","name_en","slug"]:kindValue==="models"?["make_id","name_ar","name_en","slug"]:kindValue==="generations"?["model_id","name_ar","name_en","slug","year_from","year_to"]:["generation_id","name_en"];
   if(required.some(field=>!body[field]&&body[field]!==0))return fail(422,"REQUIRED_CATALOG_FIELDS","Complete all required catalogue fields.");
   if(kindValue==="generations"&&(Number(body.year_to)<Number(body.year_from)||Number(body.year_from)<1900||Number(body.year_to)>2100))return fail(422,"INVALID_YEAR_RANGE","Enter a valid production year range.");
+  if(kindValue==="generations"||kindValue==="engines"){if(!clean(body.source_title,180)||!clean(body.source_url,1000))return fail(422,"SOURCE_REQUIRED","A source title and URL are required for generation and engine data.");try{const source=new URL(String(body.source_url));if(!["http:","https:"].includes(source.protocol))throw new Error();}catch{return fail(422,"INVALID_SOURCE_URL","Enter a valid HTTP or HTTPS source URL.");}}
   const id=crypto.randomUUID(),columns=["id",...def.fields],marks=columns.map(()=>"?").join(",");
   await env.DB.prepare("INSERT INTO "+def.table+"("+columns.join(",")+") VALUES("+marks+")").bind(id,...values).run();
   return json({data:{success:true,id}},201);
