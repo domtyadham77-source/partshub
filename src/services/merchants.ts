@@ -1,6 +1,6 @@
 import { apiRequest,apiUpload } from "./api";
 import type { Product } from "../types/product";
-type ApiProduct={id:string;name:string;sku:string;oemPartNumber:string;category:"car_parts"|"motorcycle_parts"|"workshop";fitment:string;oemPartNumber:string;categoryId?:string;subcategoryId?:string;description:string;pricePiasters:number;stockQuantity:number;status:"draft"|"active"|"archived";seller:string;imageUrl?:string|null};
+type ApiProduct={id:string;name:string;sku:string;category:"car_parts"|"motorcycle_parts"|"workshop";fitment:string;oemPartNumber:string;categoryId?:string;subcategoryId?:string;description:string;pricePiasters:number;stockQuantity:number;status:"draft"|"active"|"archived";seller:string;imageUrl?:string|null};
 export type MerchantProduct=Product&{sku:string;status:"draft"|"active"|"archived";stockQuantity:number};
 function map(item:ApiProduct):MerchantProduct{return{id:item.id,name:item.name,sku:item.sku,category:item.category==="car_parts"?"Car parts":item.category==="motorcycle_parts"?"Motorcycle parts":"Workshop",fitment:item.fitment,oemPartNumber:item.oemPartNumber,categoryId:item.categoryId,subcategoryId:item.subcategoryId,description:item.description,imageUrl:item.imageUrl||undefined,price:item.pricePiasters/100,seller:item.seller,rating:0,stockStatus:item.stockQuantity>0?"in-stock":"out-of-stock",status:item.status,stockQuantity:item.stockQuantity};}
 export const merchantService={
