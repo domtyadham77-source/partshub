@@ -191,3 +191,22 @@ INSERT OR IGNORE INTO catalog_makes(id,name_ar,name_en,slug,market_scope,source_
  ('make-skoda','سكودا','Skoda','skoda','egypt','Initial Egyptian-market manufacturer directory',130),
  ('make-volkswagen','فولكس فاجن','Volkswagen','volkswagen','egypt','Initial Egyptian-market manufacturer directory',140),
  ('make-fiat','فيات','Fiat','fiat','egypt','Initial Egyptian-market manufacturer directory',150);
+
+-- Small verified starter sample carried forward from the previous Preview catalogue.
+-- The Mercedes entry is explicitly marked as an import-market reference, not a
+-- claim that this exact variant was an official Egyptian-market specification.
+INSERT OR IGNORE INTO catalog_models(id,make_id,name_ar,name_en,slug,market_scope,source_title,source_url,sort_order) VALUES
+ ('model-chevrolet-aveo','make-chevrolet','أفيو','Aveo','aveo','egypt','Chevrolet Egypt / Middle East 2019 Aveo brochure','https://www.chevroletarabia.com/content/dam/chevrolet/middle-east/egypt/english/index/cars/2019-aveo/mov/02-pdfs/aveo.pdf',10),
+ ('model-hyundai-elantra-ad','make-hyundai','إلنترا AD','Elantra AD','elantra-ad','egypt','Hyundai Egypt Elantra AD brochure','https://hyundai-egypt.net/wp-content/uploads/2024/08/Elantra-AD-Brochure_updated.pdf',10),
+ ('model-mercedes-c-class-w205','make-mercedes-benz','الفئة C W205','C-Class W205','c-class-w205','import','Mercedes-Benz C-Class technical environmental certificate; import-market variant needs confirmation','https://group.mercedes-benz.com/documents/sustainability/product/daimler-environmental-certificate-mb-c-class.pdf',10);
+
+INSERT OR IGNORE INTO catalog_generations(id,model_id,name_ar,name_en,slug,year_from,year_to,market_scope,source_title,source_url,sort_order) VALUES
+ ('generation-chevrolet-aveo-2018-2020','model-chevrolet-aveo','أفيو 2018–2020','Aveo 2018–2020','2018-2020',2018,2020,'egypt','Chevrolet Egypt / Middle East 2019 Aveo brochure','https://www.chevroletarabia.com/content/dam/chevrolet/middle-east/egypt/english/index/cars/2019-aveo/mov/02-pdfs/aveo.pdf',10),
+ ('generation-hyundai-elantra-ad-2024-2026','model-hyundai-elantra-ad','إلنترا AD 2024–2026','Elantra AD 2024–2026','2024-2026',2024,2026,'egypt','Hyundai Egypt Elantra AD brochure','https://hyundai-egypt.net/wp-content/uploads/2024/08/Elantra-AD-Brochure_updated.pdf',10),
+ ('generation-mercedes-c180-w205-2015','model-mercedes-c-class-w205','C180 W205 2015','C180 W205 2015','2015',2015,2015,'import','Mercedes-Benz C-Class technical environmental certificate; confirm exact import variant','https://group.mercedes-benz.com/documents/sustainability/product/daimler-environmental-certificate-mb-c-class.pdf',10);
+
+INSERT OR IGNORE INTO catalog_engine_variants(id,generation_id,name_ar,name_en,engine_cc,engine_code,fuel_type,transmission,year_from,year_to,market_scope,source_title,source_url,sort_order) VALUES
+ ('engine-aveo-1498-manual','generation-chevrolet-aveo-2018-2020','1.5 لتر بنزين · مانيوال','1.5L Petrol · Manual',1498,'','petrol','manual',2018,2020,'egypt','Chevrolet Egypt / Middle East 2019 Aveo brochure','https://www.chevroletarabia.com/content/dam/chevrolet/middle-east/egypt/english/index/cars/2019-aveo/mov/02-pdfs/aveo.pdf',10),
+ ('engine-aveo-1498-automatic','generation-chevrolet-aveo-2018-2020','1.5 لتر بنزين · أوتوماتيك','1.5L Petrol · Automatic',1498,'','petrol','automatic',2018,2020,'egypt','Chevrolet Egypt / Middle East 2019 Aveo brochure','https://www.chevroletarabia.com/content/dam/chevrolet/middle-east/egypt/english/index/cars/2019-aveo/mov/02-pdfs/aveo.pdf',20),
+ ('engine-elantra-ad-1600','generation-hyundai-elantra-ad-2024-2026','1.6 MPI بنزين','1.6 MPI Petrol',1600,'','petrol','automatic',2024,2026,'egypt','Hyundai Egypt Elantra AD brochure; confirm exact model-year availability','https://hyundai-egypt.net/wp-content/uploads/2024/08/Elantra-AD-Brochure_updated.pdf',10),
+ ('engine-mercedes-c180-1595','generation-mercedes-c180-w205-2015','1.595 لتر بنزين · C180','1.595L Petrol · C180',1595,'','petrol','other',2015,2015,'import','Mercedes-Benz C-Class technical environmental certificate; confirm exact import-market variant','https://group.mercedes-benz.com/documents/sustainability/product/daimler-environmental-certificate-mb-c-class.pdf',10);
