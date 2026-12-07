@@ -13,16 +13,16 @@ const photos:Record<string,string>={
  toyota:"https://images.unsplash.com/photo-1621007947382-bb3c3994e3fb?auto=format&fit=crop&w=1000&q=85"
 };
 export default function VehicleMakeCards({compact=false}:{compact?:boolean}){
- const {t}=useLanguage();const [makes,setMakes]=useState<CatalogMake[]>([]);
+ const {t,language}=useLanguage();const [makes,setMakes]=useState<CatalogMake[]>([]);
  useEffect(()=>{vehicleCatalogService.makes().then(setMakes).catch(()=>setMakes([]));},[]);
  if(!makes.length)return <div className="vehicle-catalog-empty">{t("Vehicle manufacturers are being prepared. Please check back soon.")}</div>;
  return <div className={\`vehicle-card-grid make-card-grid \${compact?"make-card-grid-compact":""}\`}>
   {makes.map((make,index)=>{
    const image=make.logo_url||photos[make.slug]||photos.hyundai;
    return <Link key={make.id} data-scroll-reveal className="vehicle-card make-card" to={"/cars?make="+encodeURIComponent(make.slug)}>
-    <img src={image} alt={t(make.name_en)+" representative vehicle"} loading="lazy"/>
+    <img src={image} alt={(language==="ar"?make.name_ar:make.name_en)+" representative vehicle"} loading="lazy"/>
     <span className="vehicle-card-shade"/>
-    <span className="vehicle-card-copy"><small>{String(index+1).padStart(2,"0")} / {t("MANUFACTURER")}</small><strong>{t(make.name_en)}</strong><em>{t("Browse models and generations")}</em></span>
+    <span className="vehicle-card-copy"><small>{String(index+1).padStart(2,"0")} / {t("MANUFACTURER")}</small><strong>{language==="ar"?make.name_ar:make.name_en}</strong><em>{t("Browse models and generations")}</em></span>
     <ArrowUpRight className="vehicle-card-arrow" size={20}/>
    </Link>;
   })}
