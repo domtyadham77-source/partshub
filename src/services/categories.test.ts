@@ -1,4 +1,20 @@
-import {describe,expect,it} from "vitest";
-import {PRODUCT_CATEGORIES} from "../types/category";
+import {beforeEach,describe,expect,it,vi} from "vitest";
+vi.mock("./api",()=>({apiRequest:vi.fn()}));
+import {apiRequest} from "./api";
 import {categoriesService} from "./categories";
-describe("categoriesService",()=>{it("returns the configured categories",async()=>{await expect(categoriesService.list()).resolves.toEqual(PRODUCT_CATEGORIES);});it("finds a category by id and returns undefined for unknown ids",()=>{expect(categoriesService.get("car_parts")).toEqual(PRODUCT_CATEGORIES[0]);expect(categoriesService.get("missing")).toBeUndefined();});});
+
+describe("categoriesService",()=>{
+ beforeEach(()=>vi.clearAllMocks());
+ it("loads managed categories from the public API",async()=>{
+  const items=[{id:"car-parts",nameAr:"قطع غيار السيارات",nameEn:"Car parts",slug:"car-parts",descriptionAr:"",descriptionEn:"",appliesTo:"car"}];
+  vi.mocked(apiRequest).mockResolvedValue({items});
+  await expect(categoriesService.list()).resolves.toEqual(items);
+  expect(apiRequest).toHaveBeenCalledWith("/categories");
+ });
+ it("loads subcategories for a selected category",async()=>{
+  const items=[{id:"brakes",categoryId:"car-parts",nameAr:"فرامل",nameEn:"Brakes",slug:"brakes",descriptionAr:"",descriptionEn:""}];
+  vi.mocked(apiRequest).mockResolvedValue({items});
+  await expect(categoriesService.subcategories("car-parts")).resolves.toEqual(items);
+  expect(apiRequest).toHaveBeenCalledWith("/categories/car-parts");
+ });
+});

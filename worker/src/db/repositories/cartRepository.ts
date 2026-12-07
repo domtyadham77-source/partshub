@@ -1,11 +1,11 @@
 import type { D1DatabaseLike } from "../connection";
 export interface CartLine { productId:string; quantity:number; }
-export interface CartProduct { id:string; name:string; sku:string|null; price_piasters:number; stock_quantity:number; merchant_id:string; store_name:string; }
+export interface CartProduct { id:string; name:string; price_piasters:number; stock_quantity:number; merchant_id:string; store_name:string; }
 export async function getAvailableCartProducts(db:D1DatabaseLike, productIds:string[]):Promise<CartProduct[]> {
   const ids=[...new Set(productIds)].filter(Boolean).slice(0,30);
   if(!ids.length)return [];
   const marks=ids.map(()=>"?").join(",");
-  const result=await db.prepare(`SELECT p.id,p.name,p.sku,p.price_piasters,p.stock_quantity,p.merchant_id,m.store_name
+  const result=await db.prepare(`SELECT p.id,p.name,p.price_piasters,p.stock_quantity,p.merchant_id,m.store_name
     FROM products p JOIN merchant_profiles m ON m.id=p.merchant_id JOIN users u ON u.id=m.user_id
     WHERE p.id IN (${marks}) AND p.status='active' AND m.status='active' AND u.status='active'`).bind(...ids).all<CartProduct>();
   return result.results ?? [];
