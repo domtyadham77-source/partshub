@@ -19,7 +19,7 @@ export const adminService={
  disableSubcategory:(id:string)=>apiRequest<{success:true}>("/admin/product-subcategories/"+encodeURIComponent(id),{method:"DELETE"}),
 };
 
-export type AdminPermission="dashboard.view"|"users.view"|"users.manage"|"orders.view"|"reports.view"|"notifications.view"|"notifications.send"|"support.view"|"support.manage"|"products.view"|"products.manage"|"merchants.view"|"merchants.manage";
+export type AdminPermission="dashboard.view"|"users.view"|"users.manage"|"orders.view"|"reports.view"|"notifications.view"|"notifications.send"|"support.view"|"support.manage"|"products.view"|"products.manage"|"merchants.view"|"merchants.manage"|"catalog.view"|"catalog.manage";
 export type AdminAccount={id:string;username:string;full_name:string;role:"super_admin"|"admin";status:"active"|"disabled";created_at:string;last_login_at:string|null;permissions:AdminPermission[]};
 export const administratorService={
  list:()=>apiRequest<{items:AdminAccount[];availablePermissions:AdminPermission[]}>("/admin/accounts"),
