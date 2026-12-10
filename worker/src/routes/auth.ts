@@ -122,7 +122,7 @@ export async function handleAuthRoute(request: Request, env: Env): Promise<Respo
     catch { matches = false; }
     if (!matches) return fail(401, "INVALID_CREDENTIALS", "Email or password is incorrect.");
     const session = await createSessionStatement(row.id, env);
-    await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(crypto.randomUUID(), row.id, await digest(session.token), session.expires).run();
+    await env.DB.batch([session.statement]);
     const maxAge = Math.floor((new Date(session.expires).getTime() - Date.now()) / 1000);
     return json({ data: { user: publicUser(row) } }, 200, { "Set-Cookie": sessionCookie(session.token, maxAge) });
   }
