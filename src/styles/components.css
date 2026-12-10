@@ -76,3 +76,18 @@ html[dir=rtl] .admin-password-toggle{right:auto;left:10px}
 .info-page-quicklinks a:hover{border-color:var(--orange);color:var(--orange)}
 @media(max-width:650px){.footer-policy-links{justify-content:flex-start;gap:9px 14px}.footer-account-links{gap:12px}.marketplace-info-page{padding:28px 0 50px}.info-page-intro{font-size:13px}.info-page-block{padding:18px}.info-page-block h2{font-size:15px}.info-page-block p,.info-page-block li{font-size:11px}}
 html[dir=rtl] .info-page-blocks,html[dir=rtl] .marketplace-info-page{text-align:right}
+
+
+/* Super Admin employee management */
+.admin-account-create,.admin-account-card{display:grid;gap:16px;padding:20px;margin:22px 0;border:1px solid var(--border-color,#343434);border-radius:18px;background:var(--surface,#171717)}
+.admin-account-create h2,.admin-account-list-heading h2{display:flex;align-items:center;gap:10px;margin:0;font-size:1.15rem}
+.admin-account-create h3{margin:4px 0 0;font-size:1rem}
+.admin-permission-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.admin-permission-option{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid var(--border-color,#343434);border-radius:10px;color:var(--text-primary,#f5f5f5);font-size:.9rem;cursor:pointer}
+.admin-permission-option input{accent-color:#ff9500;width:16px;height:16px;flex:0 0 auto}
+.admin-account-list-heading,.admin-account-heading,.admin-account-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.admin-account-heading small{display:block;margin-top:5px;color:var(--text-muted,#999)}
+.admin-account-actions{justify-content:flex-start;flex-wrap:wrap}
+.admin-account-list{display:grid;gap:14px}
+.admin-account-card{margin:0}
+@media(max-width:600px){.admin-account-create,.admin-account-card{padding:15px}.admin-permission-grid{grid-template-columns:1fr}.admin-account-heading{align-items:flex-start}}
