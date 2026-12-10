@@ -6,7 +6,7 @@ const fail=(status:number,code:string,message:string)=>json({error:{code,message
 function cookieValue(request:Request){return request.headers.get("Cookie")?.split(";").map(x=>x.trim()).find(x=>x.startsWith("ph_admin_session="))?.slice(17)||null;}
 async function digest(value:string){const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,"0")).join("");}
 async function readUser(request:Request,env:Env):Promise<User|null>{const token=cookieValue(request);if(!token)return null;const row=await env.DB.prepare("SELECT a.* FROM admin_sessions s JOIN admin_accounts a ON a.id=s.admin_account_id WHERE s.token_hash=? AND s.expires_at>? AND a.status='active'").bind(await digest(token),new Date().toISOString()).first<any>();if(!row)return null;const result=await env.DB.prepare("SELECT permission_key FROM admin_account_permissions WHERE admin_account_id=?").bind(row.id).all<{permission_key:string}>();return{id:row.id,fullName:row.full_name,username:row.username,role:row.role,status:row.status,permissions:row.role==="super_admin"?["*"]:(result.results||[]).map(item=>item.permission_key)};}
-const ADMIN_PERMISSION_KEYS=["dashboard.view","users.view","users.manage","orders.view","reports.view","notifications.view","notifications.send","support.view","support.manage","products.view","products.manage","merchants.view","merchants.manage"] as const;
+const ADMIN_PERMISSION_KEYS=["dashboard.view","users.view","users.manage","orders.view","reports.view","notifications.view","notifications.send","support.view","support.manage","products.view","products.manage","merchants.view","merchants.manage","catalog.view","catalog.manage"] as const;
 function passwordHash(password:string,salt:string,iterations=310000):Promise<string>{
  return crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]).then(key=>crypto.subtle.deriveBits({name:"PBKDF2",salt:Uint8Array.from(salt.match(/.{2}/g)!.map(x=>parseInt(x,16))),iterations,hash:"SHA-256"},key,256)).then(bytes=>[...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,"0")).join(""));
 }
@@ -27,6 +27,7 @@ const requiredPermission=(path:string,method:string):string|null=>{
  if(path.startsWith("/api/admin/products/"))return "products.manage";
  if(path.startsWith("/api/admin/support/"))return "support.manage";
  if(path.startsWith("/api/admin/users/"))return "users.manage";
+ if(path.startsWith("/api/admin/vehicle-catalog/"))return method==="GET"?"catalog.view":"catalog.manage";
  return null;
 };
 export function matchesAdminRoute(path:string,method:string){return path.startsWith("/api/admin/")&&(method==="GET"||method==="POST");}
