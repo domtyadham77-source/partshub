@@ -38,8 +38,8 @@ describe("marketplace registration and authentication policy", () => {
     expect(response?.status).toBe(201);
     await expect(response?.json()).resolves.toMatchObject({ data: { user: { fullName: "Test Trader", email: "trader@example.test", role: "merchant", status: "active" } } });
     expect(response?.headers.get("Set-Cookie")).toContain("ph_session=");
-    expect(calls.some(call => call.sql.includes("INSERT INTO merchant_profiles") && call.values.includes("pending"))).toBe(true);
-    expect(calls.some(call => call.sql.includes("INSERT INTO users") && call.values.includes("merchant") && call.values.includes("active"))).toBe(true);
+    expect(calls.some(call => call.sql.includes("INSERT INTO merchant_profiles") && call.sql.includes("'pending'"))).toBe(true);
+    expect(calls.some(call => call.sql.includes("INSERT INTO users") && call.values.includes("merchant") && call.sql.includes("'active'"))).toBe(true);
   });
 
   it("keeps administrator login on the separate account authentication route", async () => {
