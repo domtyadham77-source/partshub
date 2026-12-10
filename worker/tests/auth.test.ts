@@ -27,18 +27,26 @@ describe("authentication middleware", () => {
 
 import { handleAuthRoute, matchesAuthRoute } from "../src/routes/auth";
 
-describe("single administrator authentication policy", () => {
-  it("rejects public registration before any database write", async () => {
-    const { db, calls } = createMockD1Database();
-    const response = await handleAuthRoute(new Request("https://api.partshub.test/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fullName: "Intruder", email: "intruder@example.test", password: "LongPassword123!" }) }), { DB: db });
+describe("marketplace registration and authentication policy", () => {
+  it("creates a merchant account and a pending merchant profile", async () => {
+    const { db, calls } = createMockD1Database([{ first: { total: 0 } }, {}, {}, { first: null }]);
+    const response = await handleAuthRoute(new Request("https://api.partshub.test/api/auth/register", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fullName: "Test Trader", email: "trader@example.test", phone: "+201000000000", password: "LongPassword123!", role: "merchant", businessType: "parts_store" }),
+    }), { DB: db });
     expect(matchesAuthRoute("/api/auth/register", "POST")).toBe(true);
-    expect(response?.status).toBe(403);
-    await expect(response?.json()).resolves.toMatchObject({ error: { code: "REGISTRATION_DISABLED" } });
-    expect(calls).toHaveLength(0);
+    expect(response?.status).toBe(201);
+    await expect(response?.json()).resolves.toMatchObject({ data: { user: { fullName: "Test Trader", email: "trader@example.test", role: "merchant", status: "active" } } });
+    expect(response?.headers.get("Set-Cookie")).toContain("ph_session=");
+    expect(calls.some(call => call.sql.includes("INSERT INTO merchant_profiles") && call.values.includes("pending"))).toBe(true);
+    expect(calls.some(call => call.sql.includes("INSERT INTO users") && call.values.includes("merchant") && call.values.includes("active"))).toBe(true);
   });
+
   it("keeps administrator login on the separate account authentication route", async () => {
     const { db, calls } = createMockD1Database();
-    const response = await handleAuthRoute(new Request("https://api.partshub.test/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: "123" }) }), { DB: db as any });
+    const response = await handleAuthRoute(new Request("https://api.partshub.test/api/auth/login", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: "123" }),
+    }), { DB: db as any });
     expect(response?.status).toBe(403);
     await expect(response?.json()).resolves.toMatchObject({ error: { code: "ADMIN_AUTH_REQUIRED" } });
     expect(calls).toHaveLength(0);
