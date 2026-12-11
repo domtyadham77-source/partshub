@@ -23,7 +23,7 @@ describe("merchant listing server-side policy", () => {
     const { db, calls } = createMockD1Database([{ first: user }, { first: merchant }]);
     const response = await handleMerchantRoute(request({ ...validProduct, pricePiasters: 2000001 }), { DB: db });
     expect(response?.status).toBe(422);
-    await expect(response?.json()).resolves.toMatchObject({ error: { code: "INVALID_PRODUCT" } });
+    await expect(response?.json()).resolves.toMatchObject({ error: { code: "PRICE_LIMIT_EXCEEDED" } });
     expect(calls).toHaveLength(2);
     expect(calls.some(call => call.sql.includes("INSERT INTO products"))).toBe(false);
   });
