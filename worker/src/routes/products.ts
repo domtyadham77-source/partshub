@@ -24,10 +24,12 @@ if(url.pathname==="/api/workshops"&&request.method==="GET"){
   const id=url.pathname.slice("/api/products/".length);const row=await env.DB.prepare("SELECT p.*,m.store_name,(SELECT id FROM product_images WHERE product_id=p.id ORDER BY sort_order,id LIMIT 1) AS image_id FROM products p JOIN merchant_profiles m ON m.id=p.merchant_id JOIN users u ON u.id=m.user_id WHERE p.id=? AND p.status='active' AND m.status='active' AND u.status='active'").bind(id).first<any>();
   if(!row)return fail(404,"PRODUCT_NOT_FOUND","This product listing is unavailable.");
   const imageRows=await env.DB.prepare("SELECT id FROM product_images WHERE product_id=? ORDER BY sort_order,id").bind(id).all<any>();
+  const fitmentRows=await env.DB.prepare("SELECT f.generation_id AS generationId,f.engine_variant_id AS engineVariantId,f.year_from AS yearFrom,f.year_to AS yearTo,f.trim,f.verification_status AS verificationStatus,mk.name_ar AS makeNameAr,mk.name_en AS makeName,md.name_ar AS modelNameAr,md.name_en AS modelName,g.name_ar AS generationNameAr,g.name_en AS generationName,g.year_from AS generationYearFrom,g.year_to AS generationYearTo,ev.name_ar AS engineNameAr,ev.name_en AS engineName,ev.engine_cc AS engineCc FROM product_vehicle_fitments f JOIN catalog_generations g ON g.id=f.generation_id JOIN catalog_models md ON md.id=g.model_id JOIN catalog_makes mk ON mk.id=md.make_id LEFT JOIN catalog_engine_variants ev ON ev.id=f.engine_variant_id WHERE f.product_id=? AND f.verification_status<>'incompatible' ORDER BY mk.name_en,md.name_en,g.year_from").bind(id).all<any>();
+
   const imageUrls=(imageRows.results||[]).map((x:any)=>"/api/images/"+x.id);
   const offers=await env.DB.prepare("SELECT p.id,p.price_piasters,p.stock_quantity FROM products p JOIN merchant_profiles m ON m.id=p.merchant_id JOIN users u ON u.id=m.user_id WHERE p.status='active' AND m.status='active' AND u.status='active' AND p.category=? AND lower(trim(p.name))=lower(trim(?)) AND lower(trim(p.fitment))=lower(trim(?)) ORDER BY p.price_piasters ASC").bind(row.category,row.name,row.fitment).all<any>();
   const offerRows=offers.results||[];
-  return json({data:{product:{...publicProduct({...row,image_urls:imageUrls,offer_count:offerRows.length}),offers:offerRows.map((offer:any)=>({id:offer.id,pricePiasters:offer.price_piasters,stockQuantity:offer.stock_quantity}))}}});
+  return json({data:{product:{...publicProduct({...row,image_urls:imageUrls,offer_count:offerRows.length}),vehicleFitments:fitmentRows.results||[],offers:offerRows.map((offer:any)=>({id:offer.id,pricePiasters:offer.price_piasters,stockQuantity:offer.stock_quantity}))}}});
  }
  
 return null;}
