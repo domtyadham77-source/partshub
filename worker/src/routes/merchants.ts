@@ -7,7 +7,7 @@ function cookieValue(request:Request){return request.headers.get("Cookie")?.spli
 async function digest(value:string){const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,"0")).join("");}
 async function readUser(request:Request,env:Env):Promise<User|null>{const token=cookieValue(request);if(!token)return null;const row=await env.DB.prepare("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.status!='suspended'").bind(await digest(token),new Date().toISOString()).first<any>();return row?{id:row.id,fullName:row.full_name,email:row.email,phone:row.phone,role:row.role,status:row.status,createdAt:row.created_at}:null;}
 function randomToken(bytes=32){const data=new Uint8Array(bytes);crypto.getRandomValues(data);return [...data].map(b=>b.toString(16).padStart(2,"0")).join("");}
-function publicProduct(row:any){return{id:row.id,name:row.name,category:row.category,fitment:row.fitment,sku:row.sku,oemPartNumber:row.oem_part_number||"",weightGrams:row.weight_grams||0,lengthMm:row.length_mm||0,widthMm:row.width_mm||0,heightMm:row.height_mm||0,description:row.description,pricePiasters:row.price_piasters,stockQuantity:row.stock_quantity,status:row.status,seller:row.store_name,imageUrl:row.image_id?"/api/images/"+row.image_id:null,createdAt:row.created_at};}
+function publicProduct(row:any){return{id:row.id,name:row.name,category:row.category,fitment:row.fitment,sku:row.sku,oemPartNumber:row.oem_part_number||"",weightGrams:row.weight_grams||0,lengthMm:row.length_mm||0,widthMm:row.width_mm||0,heightMm:row.height_mm||0,fitmentType:row.fitment_type||"vehicle_specific",description:row.description,pricePiasters:row.price_piasters,stockQuantity:row.stock_quantity,status:row.status,seller:row.store_name,imageUrl:row.image_id?"/api/images/"+row.image_id:null,createdAt:row.created_at};}
 function isRestrictedAssembly(name:string,description:string){
  const value=(name+" "+description).toLowerCase();
  return /\b(?:complete|full)\s+(?:engine|motor|gearbox|transmission)\b|\b(?:engine|motor|gearbox|transmission)\s+assembly\b|\b(?:gearbox|transmission)\s+complete\b/.test(value)
@@ -64,7 +64,8 @@ if(url.pathname.startsWith("/api/merchant/")){
   }
   if(url.pathname==="/api/merchant/products"&&request.method==="GET"){
    const rows=await env.DB.prepare("SELECT p.*,m.store_name,(SELECT id FROM product_images WHERE product_id=p.id ORDER BY sort_order,id LIMIT 1) AS image_id FROM products p JOIN merchant_profiles m ON m.id=p.merchant_id WHERE p.merchant_id=? ORDER BY p.created_at DESC LIMIT 100").bind(merchant.id).all<any>();
-   return json({data:{items:(rows.results||[]).map(publicProduct)}});
+   const items=await Promise.all((rows.results||[]).map(async(row:any)=>{const fitment=await env.DB.prepare("SELECT generation_id,engine_variant_id FROM product_vehicle_fitments WHERE product_id=? AND verification_status<>'incompatible' ORDER BY created_at LIMIT 1").bind(row.id).first<any>();return{...publicProduct(row),generationId:fitment?.generation_id||"",engineVariantId:fitment?.engine_variant_id||""};}));
+   return json({data:{items}});
   }
   if(url.pathname==="/api/merchant/products"&&request.method==="POST"){
    let body:any;try{body=await request.json()}catch{return fail(400,"INVALID_JSON","Request body must be valid JSON.");}
