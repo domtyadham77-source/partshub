@@ -217,18 +217,5 @@ INSERT OR IGNORE INTO product_categories
 VALUES
   ('cat-workshop-supplies','معدات ومستلزمات الورش','Workshop Equipment & Supplies','workshop-supplies','workshop',90);
 
--- Preserve the legacy product_images table and move the application onto a
--- canonical ordered gallery table that works with both old and upgraded schemas.
-CREATE TABLE IF NOT EXISTS product_gallery_images (
-  id TEXT PRIMARY KEY,
-  product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-  content_type TEXT NOT NULL,
-  byte_size INTEGER NOT NULL CHECK(byte_size>0),
-  image_data BLOB NOT NULL,
-  sort_order INTEGER NOT NULL DEFAULT 0,
-  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
-);
-INSERT OR IGNORE INTO product_gallery_images(id,product_id,content_type,byte_size,image_data,sort_order,created_at)
- SELECT id,product_id,content_type,byte_size,image_data,0,created_at FROM product_images;
-CREATE INDEX IF NOT EXISTS idx_product_gallery_images_product_order
-  ON product_gallery_images(product_id,sort_order,id);
+-- Migration 0012 already upgrades product_images to an ordered multi-image gallery.
+-- Keep using that canonical table; do not duplicate image BLOBs into a second table.
