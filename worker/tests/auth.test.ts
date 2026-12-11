@@ -40,6 +40,8 @@ describe("marketplace registration and authentication policy", () => {
     expect(matchesAdminAuthRoute("/api/auth/login", "POST")).toBe(false);
     expect(matchesAdminAuthRoute("/api/admin-auth/login", "POST")).toBe(true);
     expect(matchesAdminAuthRoute("/api/admin-auth/me", "GET")).toBe(true);
+    expect(matchesAdminAuthRoute("/api/admin-auth/bootstrap", "POST")).toBe(true);
+    expect(matchesAdminAuthRoute("/api/admin-auth/admin/bootstrap", "POST")).toBe(false);
     const adminHandler = await handleAdminAuthRoute(new Request("https://api.partshub.test/api/auth/login", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "buyer@example.test", password: "LongPassword123!" }),
     }), { DB: db as any });
