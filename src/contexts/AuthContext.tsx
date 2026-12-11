@@ -9,8 +9,8 @@ export function AuthProvider({children}:{children:ReactNode}){
   try{
    const staff=await authService.adminMe();
    if(staff.user){setUser(staff.user);return;}
-  }catch{/* No active administrator session. */}
-  try{const result=await authService.me();setUser(result.user)}catch{setUser(null)}
+   const result=await authService.me();setUser(result.user);
+  }catch{setUser(null)}
   finally{setLoading(false)}
  },[]);
  useEffect(()=>{void refresh()},[refresh]);
