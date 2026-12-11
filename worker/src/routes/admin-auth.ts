@@ -70,7 +70,7 @@ async function createSession(env: Env, accountId: string) {
 
 export function matchesAdminAuthRoute(path: string, method: string) {
   return (path === "/api/admin-auth/me" && method === "GET")
-    || (["/api/admin-auth/login", "/api/admin-auth/logout", "/api/admin-auth/admin/bootstrap"].includes(path) && method === "POST");
+    || (["/api/admin-auth/login", "/api/admin-auth/logout", "/api/admin-auth/bootstrap"].includes(path) && method === "POST");
 }
 
 /** Separate staff/super-admin authentication. Marketplace users remain in users/sessions. */
@@ -100,7 +100,7 @@ export async function handleAdminAuthRoute(request: Request, env: Env): Promise<
   let body: any;
   try { body = await request.json(); } catch { return fail(400, "INVALID_JSON", "Request body must be valid JSON."); }
 
-  if (url.pathname === "/api/admin-auth/admin/bootstrap") {
+  if (url.pathname === "/api/admin-auth/bootstrap") {
     const configuredToken = env.SUPER_ADMIN_BOOTSTRAP_TOKEN || "";
     const suppliedToken = typeof body.bootstrapToken === "string" ? body.bootstrapToken : "";
     if (configuredToken.length < 32 || !suppliedToken || !await constantTimeMatch(suppliedToken, configuredToken)) {
