@@ -5,6 +5,10 @@
 ALTER TABLE products ADD COLUMN oem_part_number TEXT NOT NULL DEFAULT '';
 ALTER TABLE products ADD COLUMN fitment_type TEXT NOT NULL DEFAULT 'vehicle_specific'
   CHECK(fitment_type IN ('vehicle_specific','universal','not_applicable'));
+ALTER TABLE products ADD COLUMN weight_grams INTEGER NOT NULL DEFAULT 0 CHECK(weight_grams>=0);
+ALTER TABLE products ADD COLUMN length_mm INTEGER NOT NULL DEFAULT 0 CHECK(length_mm>=0);
+ALTER TABLE products ADD COLUMN width_mm INTEGER NOT NULL DEFAULT 0 CHECK(width_mm>=0);
+ALTER TABLE products ADD COLUMN height_mm INTEGER NOT NULL DEFAULT 0 CHECK(height_mm>=0);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_products_merchant_sku_unique
   ON products(merchant_id, sku)
   WHERE sku IS NOT NULL AND trim(sku) <> '';
