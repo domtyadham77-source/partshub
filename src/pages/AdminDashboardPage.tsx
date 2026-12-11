@@ -19,6 +19,7 @@ export default function AdminDashboardPage(){
  {can("support.view")&&<Link className="admin-action-link" to="/admin/support">Open support inbox <ArrowUpRight size={16}/></Link>}
  {can("notifications.view")&&<Link className="admin-action-link" to="/admin/notifications">View user notifications <ArrowUpRight size={16}/></Link>}
  {can("reports.view")&&<Link className="admin-action-link" to="/admin/reports">View marketplace reports <ArrowUpRight size={16}/></Link>}
- {user?.role==="super_admin"&&<><Link className="admin-action-link" to="/admin/categories">Manage product categories <ArrowUpRight size={16}/></Link><Link className="admin-action-link" to="/admin/settings">System settings <ArrowUpRight size={16}/></Link></>}
+ {user?.role==="super_admin"&&<><Link className="admin-action-link" to="/admin/categories">Manage product categories <ArrowUpRight size={16}/></Link><Link className="admin-action-link" to="/admin/vehicle-catalog">Manage vehicle catalogue <ArrowUpRight size={16}/></Link><Link className="admin-action-link" to="/admin/settings">System settings <ArrowUpRight size={16}/></Link></>}
+ {user?.role!=="super_admin"&&can("catalog.view")&&<Link className="admin-action-link" to="/admin/vehicle-catalog">View vehicle catalogue <ArrowUpRight size={16}/></Link>}
  </div><Badge tone="neutral">{user?.role==="super_admin"?"Super Admin · Full access":"Employee administrator · Assigned permissions only"}</Badge></section></MainLayout>;
 }

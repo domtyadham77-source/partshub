@@ -69,8 +69,8 @@ async function createSession(env: Env, accountId: string) {
 }
 
 export function matchesAdminAuthRoute(path: string, method: string) {
-  return (path === "/api/auth/me" && method === "GET")
-    || (["/api/auth/login", "/api/auth/logout", "/api/auth/admin/bootstrap"].includes(path) && method === "POST");
+  return (path === "/api/admin-auth/me" && method === "GET")
+    || (["/api/admin-auth/login", "/api/admin-auth/logout", "/api/admin-auth/bootstrap"].includes(path) && method === "POST");
 }
 
 /** Separate staff/super-admin authentication. Marketplace users remain in users/sessions. */
@@ -80,9 +80,9 @@ export async function handleAdminAuthRoute(request: Request, env: Env): Promise<
 
   if (!env?.DB || typeof env.DB.prepare !== "function") return fail(503, "DATABASE_NOT_CONFIGURED", "Administrator storage is unavailable.");
 
-  if (url.pathname === "/api/auth/me") {
+  if (url.pathname === "/api/admin-auth/me") {
     const token = cookieValue(request, "ph_admin_session");
-    if (!token) return null;
+    if (!token) return json({ data: { user: null } });
     const row = await env.DB.prepare(
       "SELECT a.* FROM admin_sessions s JOIN admin_accounts a ON a.id=s.admin_account_id WHERE s.token_hash=? AND s.expires_at>? AND a.status='active'"
     ).bind(await digest(token), new Date().toISOString()).first<any>();
@@ -91,21 +91,16 @@ export async function handleAdminAuthRoute(request: Request, env: Env): Promise<
     return json({ data: { user: await publicAccount(env, row) } });
   }
 
-  if (url.pathname === "/api/auth/logout") {
+  if (url.pathname === "/api/admin-auth/logout") {
     const token = cookieValue(request, "ph_admin_session");
     if (token) await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(await digest(token)).run();
-    const userToken = cookieValue(request, "ph_session");
-    if (userToken) await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await digest(userToken)).run();
-    const response = json({ data: { success: true } }, 200, { "Set-Cookie": clearCookie() });
-    const headers = new Headers(response.headers);
-    headers.append("Set-Cookie", "ph_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0");
-    return new Response(response.body, { status: response.status, headers });
+    return json({ data: { success: true } }, 200, { "Set-Cookie": clearCookie() });
   }
 
   let body: any;
   try { body = await request.json(); } catch { return fail(400, "INVALID_JSON", "Request body must be valid JSON."); }
 
-  if (url.pathname === "/api/auth/admin/bootstrap") {
+  if (url.pathname === "/api/admin-auth/bootstrap") {
     const configuredToken = env.SUPER_ADMIN_BOOTSTRAP_TOKEN || "";
     const suppliedToken = typeof body.bootstrapToken === "string" ? body.bootstrapToken : "";
     if (configuredToken.length < 32 || !suppliedToken || !await constantTimeMatch(suppliedToken, configuredToken)) {

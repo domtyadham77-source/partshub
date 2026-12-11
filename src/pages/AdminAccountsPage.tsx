@@ -20,7 +20,9 @@ const labels:Record<AdminPermission,string>={
  "products.view":"View product listings",
  "products.manage":"Approve or archive products",
  "merchants.view":"View merchant applications",
- "merchants.manage":"Approve or manage merchants"
+ "merchants.manage":"Approve or manage merchants",
+ "catalog.view":"View vehicle catalogue and categories",
+ "catalog.manage":"Manage vehicle catalogue and categories"
 };
 export default function AdminAccountsPage(){
  const {user}=useAuth();

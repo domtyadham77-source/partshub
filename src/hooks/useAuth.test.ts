@@ -4,7 +4,7 @@ import { AuthProvider } from "../contexts/AuthContext";
 import { useAuth } from "./useAuth";
 
 vi.mock("../services/auth", () => ({ authService: {
-  me: vi.fn(), login: vi.fn(), register: vi.fn(), logout: vi.fn(),
+  me: vi.fn(), adminMe: vi.fn(), login: vi.fn(), adminLogin: vi.fn(), register: vi.fn(), logout: vi.fn(), adminLogout: vi.fn(),
 } }));
 import { authService } from "../services/auth";
 
@@ -18,8 +18,10 @@ describe("useAuth", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(authService.me).mockResolvedValue({ user: null });
+    vi.mocked(authService.adminMe).mockResolvedValue({ user: null });
     vi.mocked(authService.login).mockResolvedValue({ user });
     vi.mocked(authService.logout).mockResolvedValue({ success: true });
+    vi.mocked(authService.adminLogout).mockResolvedValue({ success: true });
   });
 
   it("loads the current user when the provider mounts", async () => {
