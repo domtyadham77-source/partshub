@@ -6,6 +6,7 @@ export type Product = {
   category: ProductCategory;
   fitment: string;
   oemPartNumber?: string;
+  vehicleFitments?: Array<{makeName:string;modelName:string;generationName:string;generationYearFrom:number;generationYearTo:number;engineName:string|null;engineCc:number|null;verificationStatus:"confirmed"|"unverified"|"incompatible"}>;
   price: number;
   seller: string;
   rating?: number;
