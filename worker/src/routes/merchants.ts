@@ -63,13 +63,22 @@ if(url.pathname.startsWith("/api/merchant/")){
   }
   if(url.pathname==="/api/merchant/products"&&request.method==="POST"){
    let body:any;try{body=await request.json()}catch{return fail(400,"INVALID_JSON","Request body must be valid JSON.");}
-   const name=String(body.name||"").trim(),category=String(body.category||""),fitment=String(body.fitment||"").trim(),description=String(body.description||"").trim(),oemPartNumber=String(body.oemPartNumber||"").trim(),price=Number(body.pricePiasters),stock=Number(body.stockQuantity??0),weight=Number(body.weightGrams),length=Number(body.lengthMm),width=Number(body.widthMm),height=Number(body.heightMm);
+   const name=String(body.name||"").trim(),category=String(body.category||""),fitment=String(body.fitment||"").trim(),description=String(body.description||"").trim(),oemPartNumber=String(body.oemPartNumber||"").trim(),price=Number(body.pricePiasters),stock=Number(body.stockQuantity??0),weight=Number(body.weightGrams),length=Number(body.lengthMm),width=Number(body.widthMm),height=Number(body.heightMm),fitmentType=String(body.fitmentType||"vehicle_specific"),generationId=String(body.generationId||"").trim(),engineVariantId=String(body.engineVariantId||"").trim();
    if(price>2000000)return fail(422,"PRICE_LIMIT_EXCEEDED","The maximum allowed listing price is EGP 20,000 because of the current shipping service limits.");
-   if(name.length<3||name.length>140||!["car_parts","motorcycle_parts","workshop"].includes(category)||fitment.length>160||description.length>3000||oemPartNumber.length<2||oemPartNumber.length>100||!Number.isSafeInteger(price)||price<1||!Number.isSafeInteger(stock)||stock<0||stock>1000000||![weight,length,width,height].every(v=>Number.isSafeInteger(v)&&v>0&&v<=1000000))return fail(422,"INVALID_PRODUCT","Enter a valid product name, category, OEM part number, stock, weight, and all three dimensions.");
+   if(name.length<3||name.length>140||!["car_parts","motorcycle_parts","workshop"].includes(category)||fitment.length>160||description.length>3000||oemPartNumber.length<2||oemPartNumber.length>100||!Number.isSafeInteger(price)||price<1||!Number.isSafeInteger(stock)||stock<0||stock>1000000||![weight,length,width,height].every(v=>Number.isSafeInteger(v)&&v>0&&v<=1000000)||!["vehicle_specific","universal","not_applicable"].includes(fitmentType)||(category==="workshop"&&fitmentType==="vehicle_specific"))return fail(422,"INVALID_PRODUCT","Enter valid product details, OEM number, compatibility type, price, stock, weight, and dimensions.");
+   if(fitmentType==="vehicle_specific"){
+    if(!generationId)return fail(422,"VEHICLE_FITMENT_REQUIRED","Choose the compatible vehicle generation.");
+    const generation=await env.DB.prepare("SELECT id FROM catalog_generations WHERE id=? AND is_active=1").bind(generationId).first<any>();
+    if(!generation)return fail(422,"INVALID_VEHICLE_FITMENT","Choose an active vehicle generation from the catalogue.");
+    if(engineVariantId){
+     const engine=await env.DB.prepare("SELECT id FROM catalog_engine_variants WHERE id=? AND generation_id=? AND is_active=1").bind(engineVariantId,generationId).first<any>();
+     if(!engine)return fail(422,"INVALID_ENGINE_FITMENT","Choose an engine variant that belongs to the selected generation.");
+    }
+   }else if(generationId||engineVariantId)return fail(422,"UNEXPECTED_VEHICLE_FITMENT","Universal or non-vehicle-specific products cannot include a vehicle selection.");
    const id=crypto.randomUUID(),sku="PH-"+randomToken(6).toUpperCase();
-   try{
-    await env.DB.prepare("INSERT INTO products(id,merchant_id,name,category,fitment,sku,description,price_piasters,stock_quantity,status,oem_part_number,weight_grams,length_mm,width_mm,height_mm) VALUES(?,?,?,?,?,?,?,?,?,'draft',?,?,?,?,?)").bind(id,merchant.id,name,category,fitment,sku,description,price,stock,oemPartNumber,weight,length,width,height).run();
-   }catch{return fail(409,"PRODUCT_CREATE_FAILED","The draft could not be saved. Refresh and try again.");}
+   const statements=[env.DB.prepare("INSERT INTO products(id,merchant_id,name,category,fitment,sku,description,price_piasters,stock_quantity,status,oem_part_number,weight_grams,length_mm,width_mm,height_mm,fitment_type) VALUES(?,?,?,?,?,?,?,?,?,'draft',?,?,?,?,?,?)").bind(id,merchant.id,name,category,fitment,sku,description,price,stock,oemPartNumber,weight,length,width,height,fitmentType)];
+   if(fitmentType==="vehicle_specific")statements.push(env.DB.prepare("INSERT INTO product_vehicle_fitments(id,product_id,generation_id,engine_variant_id,verification_status) VALUES(?,?,?,?,'unverified')").bind(crypto.randomUUID(),id,generationId,engineVariantId||null));
+   try{await env.DB.batch(statements);}catch{return fail(409,"PRODUCT_CREATE_FAILED","The draft could not be saved. Refresh and try again.");}
    return json({data:{id,status:"draft"}},201);
   }
   const segments=url.pathname.split("/").filter(Boolean);
