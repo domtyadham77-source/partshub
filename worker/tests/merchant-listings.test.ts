@@ -6,7 +6,7 @@ const user = { id: "user-1", full_name: "Test Merchant", email: "merchant@exampl
 const merchant = { id: "merchant-1", user_id: "user-1", store_name: "Test Parts", description: "", contact_phone: null, status: "active", business_type: "parts_store", city: "", area: "", address_line: "" };
 const validProduct = {
   name: "Brake pads", category: "car_parts", fitment: "Chevrolet Aveo 2019",
-  oemPartNumber: "GM-12345", pricePiasters: 150000, stockQuantity: 4,
+  oemPartNumber: "GM-12345", fitmentType: "vehicle_specific", generationId: "generation-1", pricePiasters: 150000, stockQuantity: 4,
   weightGrams: 1200, lengthMm: 180, widthMm: 120, heightMm: 40,
   description: "Test listing"
 };
@@ -36,7 +36,7 @@ describe("merchant listing server-side policy", () => {
   });
 
   it("generates an internal merchant SKU and persists required product specifications", async () => {
-    const { db, calls } = createMockD1Database([{ first: user }, { first: merchant }, { changes: 1 }]);
+    const { db, calls } = createMockD1Database([{ first: user }, { first: merchant }, { first: { id: "generation-1" } }, { changes: 1 }, { changes: 1 }]);
     const response = await handleMerchantRoute(request(validProduct), { DB: db });
     expect(response?.status).toBe(201);
     const insert = calls.find(call => call.sql.includes("INSERT INTO products"));
@@ -46,5 +46,6 @@ describe("merchant listing server-side policy", () => {
     expect(insert?.values[5]).toMatch(/^PH-[A-F0-9]{12}$/);
     expect(insert?.values).toContain("GM-12345");
     expect(insert?.values).toContain(1200);
+    expect(calls.some(call => call.sql.includes("INSERT INTO product_vehicle_fitments") && call.values.includes("generation-1"))).toBe(true);
   });
 });
