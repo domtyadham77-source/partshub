@@ -26,7 +26,7 @@ describe("authentication middleware", () => {
 
 
 import { handleAuthRoute, matchesAuthRoute } from "../src/routes/auth";
-import { matchesAdminAuthRoute } from "../src/routes/admin-auth";
+import { handleAdminAuthRoute, matchesAdminAuthRoute } from "../src/routes/admin-auth";
 
 describe("marketplace registration and authentication policy", () => {
   it("creates a merchant account and a pending merchant profile", async () => {
@@ -40,6 +40,10 @@ describe("marketplace registration and authentication policy", () => {
     expect(matchesAdminAuthRoute("/api/auth/login", "POST")).toBe(false);
     expect(matchesAdminAuthRoute("/api/admin-auth/login", "POST")).toBe(true);
     expect(matchesAdminAuthRoute("/api/admin-auth/me", "GET")).toBe(true);
+    const adminHandler = await handleAdminAuthRoute(new Request("https://api.partshub.test/api/auth/login", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "buyer@example.test", password: "LongPassword123!" }),
+    }), { DB: db as any });
+    expect(adminHandler).toBeNull();
     expect(response?.status).toBe(201);
     await expect(response?.json()).resolves.toMatchObject({ data: { user: { fullName: "Test Trader", email: "trader@example.test", role: "merchant", status: "active" } } });
     expect(response?.headers.get("Set-Cookie")).toContain("ph_session=");
