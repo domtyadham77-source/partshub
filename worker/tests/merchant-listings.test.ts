@@ -35,6 +35,14 @@ describe("merchant listing server-side policy", () => {
     await expect(response?.json()).resolves.toMatchObject({ error: { code: "INVALID_PRODUCT" } });
   });
 
+  it("rejects complete engines and gearboxes that require workshop-level shipping", async () => {
+    const { db, calls } = createMockD1Database([{ first: user }, { first: merchant }]);
+    const response = await handleMerchantRoute(request({ ...validProduct, name: "Complete engine assembly" }), { DB: db });
+    expect(response?.status).toBe(422);
+    await expect(response?.json()).resolves.toMatchObject({ error: { code: "RESTRICTED_PRODUCT_TYPE" } });
+    expect(calls.some(call => call.sql.includes("INSERT INTO products"))).toBe(false);
+  });
+
   it("generates an internal merchant SKU and persists required product specifications", async () => {
     const { db, calls } = createMockD1Database([{ first: user }, { first: merchant }, { first: { id: "generation-1" } }, { changes: 1 }, { changes: 1 }]);
     const response = await handleMerchantRoute(request(validProduct), { DB: db });
