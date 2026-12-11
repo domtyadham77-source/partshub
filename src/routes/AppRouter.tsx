@@ -74,8 +74,8 @@ export default function AppRouter() {
   <Route path="/admin/support" element={<RequireAuth roles={["admin","super_admin"]}><AdminSupportPage/></RequireAuth>}/>
   <Route path="/admin/notifications" element={<RequireAuth roles={["admin","super_admin"]}><AdminNotificationsPage/></RequireAuth>}/>
   <Route path="/admin/reports" element={<RequireAuth roles={["admin","super_admin"]}><AdminReportsPage/></RequireAuth>}/>
-  <Route path="/admin/categories" element={<RequireAuth roles={["admin","super_admin"]}><AdminCategoriesPage/></RequireAuth>}/>
-  <Route path="/admin/vehicle-catalog" element={<RequireAuth roles={["admin","super_admin"]}><AdminVehicleCatalogPage/></RequireAuth>}/>
+  <Route path="/admin/categories" element={<RequireAuth roles={["admin","super_admin"]} permission="catalog.manage"><AdminCategoriesPage/></RequireAuth>}/>
+  <Route path="/admin/vehicle-catalog" element={<RequireAuth roles={["admin","super_admin"]} permission="catalog.manage"><AdminVehicleCatalogPage/></RequireAuth>}/>
   <Route path="/admin/settings" element={<RequireAuth roles={["admin","super_admin"]}><AdminSettingsPage/></RequireAuth>}/>
   <Route path="/admin/accounts" element={<RequireAuth roles={["admin","super_admin"]}><AdminAccountsPage/></RequireAuth>}/>
   <Route path="/merchant/products" element={<RequireAuth roles={["merchant"]}><MerchantProductsPage/></RequireAuth>}/>
