@@ -5,6 +5,7 @@ export type Product = {
   name: string;
   category: ProductCategory;
   fitment: string;
+  oemPartNumber?: string;
   price: number;
   seller: string;
   rating?: number;
