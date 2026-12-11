@@ -26,6 +26,7 @@ describe("authentication middleware", () => {
 
 
 import { handleAuthRoute, matchesAuthRoute } from "../src/routes/auth";
+import { matchesAdminAuthRoute } from "../src/routes/admin-auth";
 
 describe("marketplace registration and authentication policy", () => {
   it("creates a merchant account and a pending merchant profile", async () => {
@@ -35,6 +36,10 @@ describe("marketplace registration and authentication policy", () => {
       body: JSON.stringify({ fullName: "Test Trader", email: "trader@example.test", phone: "+201000000000", password: "LongPassword123!", role: "merchant", businessType: "parts_store" }),
     }), { DB: db });
     expect(matchesAuthRoute("/api/auth/register", "POST")).toBe(true);
+    expect(matchesAuthRoute("/api/auth/login", "POST")).toBe(true);
+    expect(matchesAdminAuthRoute("/api/auth/login", "POST")).toBe(false);
+    expect(matchesAdminAuthRoute("/api/admin-auth/login", "POST")).toBe(true);
+    expect(matchesAdminAuthRoute("/api/admin-auth/me", "GET")).toBe(true);
     expect(response?.status).toBe(201);
     await expect(response?.json()).resolves.toMatchObject({ data: { user: { fullName: "Test Trader", email: "trader@example.test", role: "merchant", status: "active" } } });
     expect(response?.headers.get("Set-Cookie")).toContain("ph_session=");
@@ -42,7 +47,7 @@ describe("marketplace registration and authentication policy", () => {
     expect(calls.some(call => call.sql.includes("INSERT INTO users") && call.values.includes("merchant") && call.sql.includes("'active'"))).toBe(true);
   });
 
-  it("keeps administrator login on the separate account authentication route", async () => {
+  it("does not route administrator username login through marketplace authentication", async () => {
     const { db, calls } = createMockD1Database();
     const response = await handleAuthRoute(new Request("https://api.partshub.test/api/auth/login", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: "123" }),
