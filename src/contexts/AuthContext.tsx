@@ -9,8 +9,10 @@ export function AuthProvider({children}:{children:ReactNode}){
   try{
    const staff=await authService.adminMe();
    if(staff.user){setUser(staff.user);return;}
-  }catch{/* Continue with marketplace session lookup. */}
-  try{const result=await authService.me();setUser(result.user)}catch{setUser(null)}finally{setLoading(false)}
+   const result=await authService.me();setUser(result.user);
+  }catch{
+   try{const result=await authService.me();setUser(result.user)}catch{setUser(null)}
+  }finally{setLoading(false)}
  },[]);
  useEffect(()=>{void refresh()},[refresh]);
  const adminLogin=useCallback(async(username:string,password:string)=>{
