@@ -63,9 +63,12 @@ if(url.pathname.startsWith("/api/merchant/")){
   }
   if(url.pathname==="/api/merchant/products"&&request.method==="POST"){
    let body:any;try{body=await request.json()}catch{return fail(400,"INVALID_JSON","Request body must be valid JSON.");}
-   const name=String(body.name||"").trim(),category=String(body.category||""),fitment=String(body.fitment||"").trim(),description=String(body.description||"").trim(),sku=String(body.sku||"").trim()||null,price=Number(body.pricePiasters),stock=Number(body.stockQuantity??0);
-   if(name.length<3||name.length>140||!["car_parts","motorcycle_parts","workshop"].includes(category)||fitment.length>160||description.length>3000||!Number.isSafeInteger(price)||price<1||!Number.isSafeInteger(stock)||stock<0||stock>1000000)return fail(422,"INVALID_PRODUCT","Check the product name, category, price, and stock quantity.");
-   const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO products(id,merchant_id,name,category,fitment,sku,description,price_piasters,stock_quantity,status) VALUES(?,?,?,?,?,?,?,?,?,'draft')").bind(id,merchant.id,name,category,fitment,sku,description,price,stock).run();
+   const name=String(body.name||"").trim(),category=String(body.category||""),fitment=String(body.fitment||"").trim(),description=String(body.description||"").trim(),oemPartNumber=String(body.oemPartNumber||"").trim(),price=Number(body.pricePiasters),stock=Number(body.stockQuantity??0),weight=Number(body.weightGrams),length=Number(body.lengthMm),width=Number(body.widthMm),height=Number(body.heightMm);
+   if(name.length<3||name.length>140||!["car_parts","motorcycle_parts","workshop"].includes(category)||fitment.length>160||description.length>3000||oemPartNumber.length<2||oemPartNumber.length>100||!Number.isSafeInteger(price)||price<1||price>2000000||!Number.isSafeInteger(stock)||stock<0||stock>1000000||![weight,length,width,height].every(v=>Number.isSafeInteger(v)&&v>0&&v<=1000000))return fail(422,"INVALID_PRODUCT","Enter a valid product name, category, OEM part number, price up to EGP 20,000, stock, weight, and all three dimensions.");
+   const id=crypto.randomUUID(),sku="PH-"+randomToken(6).toUpperCase();
+   try{
+    await env.DB.prepare("INSERT INTO products(id,merchant_id,name,category,fitment,sku,description,price_piasters,stock_quantity,status,oem_part_number,weight_grams,length_mm,width_mm,height_mm) VALUES(?,?,?,?,?,?,?,?,?,'draft',?,?,?,?,?)").bind(id,merchant.id,name,category,fitment,sku,description,price,stock,oemPartNumber,weight,length,width,height).run();
+   }catch{return fail(409,"PRODUCT_CREATE_FAILED","The draft could not be saved. Refresh and try again.");}
    return json({data:{id,status:"draft"}},201);
   }
   const segments=url.pathname.split("/").filter(Boolean);
@@ -75,9 +78,9 @@ if(url.pathname.startsWith("/api/merchant/")){
    if(request.method==="DELETE"){await env.DB.prepare("UPDATE products SET status='archived',updated_at=? WHERE id=?").bind(new Date().toISOString(),id).run();return json({data:{success:true}});}
    if(request.method==="PATCH"){
     let body:any;try{body=await request.json()}catch{return fail(400,"INVALID_JSON","Request body must be valid JSON.");}
-    const name=String(body.name??item.name).trim(),fitment=String(body.fitment??item.fitment).trim(),description=String(body.description??item.description).trim(),sku=body.sku===undefined?item.sku:(String(body.sku).trim()||null),price=Number(body.pricePiasters??item.price_piasters),stock=Number(body.stockQuantity??item.stock_quantity);
-    if(name.length<3||name.length>140||fitment.length>160||description.length>3000||!Number.isSafeInteger(price)||price<1||!Number.isSafeInteger(stock)||stock<0||stock>1000000)return fail(422,"INVALID_PRODUCT","Check the product name, price, and stock quantity.");
-    await env.DB.prepare("UPDATE products SET name=?,fitment=?,description=?,sku=?,price_piasters=?,stock_quantity=?,updated_at=? WHERE id=?").bind(name,fitment,description,sku,price,stock,new Date().toISOString(),id).run();return json({data:{success:true}});
+    const name=String(body.name??item.name).trim(),fitment=String(body.fitment??item.fitment).trim(),description=String(body.description??item.description).trim(),oemPartNumber=String(body.oemPartNumber??item.oem_part_number??"").trim(),price=Number(body.pricePiasters??item.price_piasters),stock=Number(body.stockQuantity??item.stock_quantity),weight=Number(body.weightGrams??item.weight_grams),length=Number(body.lengthMm??item.length_mm),width=Number(body.widthMm??item.width_mm),height=Number(body.heightMm??item.height_mm);
+    if(name.length<3||name.length>140||fitment.length>160||description.length>3000||oemPartNumber.length<2||oemPartNumber.length>100||!Number.isSafeInteger(price)||price<1||price>2000000||!Number.isSafeInteger(stock)||stock<0||stock>1000000||![weight,length,width,height].every(v=>Number.isSafeInteger(v)&&v>0&&v<=1000000))return fail(422,"INVALID_PRODUCT","Enter a valid product name, OEM part number, price up to EGP 20,000, stock, weight, and all three dimensions.");
+    await env.DB.prepare("UPDATE products SET name=?,fitment=?,description=?,price_piasters=?,stock_quantity=?,oem_part_number=?,weight_grams=?,length_mm=?,width_mm=?,height_mm=?,updated_at=? WHERE id=?").bind(name,fitment,description,price,stock,oemPartNumber,weight,length,width,height,new Date().toISOString(),id).run();return json({data:{success:true}});
    }
   }
   return fail(404,"NOT_FOUND","Merchant endpoint not found.");
