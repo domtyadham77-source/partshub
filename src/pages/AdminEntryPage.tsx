@@ -30,7 +30,7 @@ export default function AdminEntryPage(){
   event.preventDefault();setError("");setBusy(true);
   try{
    if(setupMode){
-    await authService.bootstrap({bootstrapToken});
+    await authService.adminBootstrap({bootstrapToken});
     setSetupMode(false);
     setSetupAvailable(false);
     setBootstrapToken("");
