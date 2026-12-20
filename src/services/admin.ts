@@ -9,6 +9,7 @@ export const adminService={
  setProductStatus:(id:string,status:"active"|"archived")=>apiRequest<{success:true;status:string}>(`/admin/products/${encodeURIComponent(id)}/status`,{method:"POST",body:{status}}),
  users:(q="")=>apiRequest<{items:Array<{id:string;full_name:string;email:string;phone:string|null;role:string;status:string;created_at:string}>}>(`/admin/users?q=${encodeURIComponent(q)}`),
  setUserStatus:(id:string,status:"active"|"suspended")=>apiRequest<{success:true;status:string}>(`/admin/users/${encodeURIComponent(id)}`,{method:"POST",body:{status}}),
+ resetUserPassword:(id:string,password:string)=>apiRequest<{success:true;id:string;sessionsRevoked:true}>(`/admin/users/${encodeURIComponent(id)}/password`,{method:"POST",body:{password}}),
  orders:(status="")=>apiRequest<{items:Array<{id:string;order_number:string;status:string;total_piasters:number;created_at:string;customer_name:string;store_name:string}>}>(`/admin/orders?status=${encodeURIComponent(status)}`),
  categories:()=>apiRequest<{items:Array<{id:string;nameAr:string;nameEn:string;slug:string;appliesTo:string}>}>("/categories"),
  createCategory:(input:{nameAr:string;nameEn:string;slug:string;appliesTo:string})=>apiRequest<{success:true;id:string}>("/admin/product-categories",{method:"POST",body:input}),
