@@ -1,7 +1,7 @@
 import { createContext,useCallback,useContext,useEffect,useMemo,useRef,useState,type ReactNode } from "react";
 import type { RegisterInput,User } from "../types/user";
 import { authService } from "../services/auth";
-type AuthValue={user:User|null;loading:boolean;refresh:()=>Promise<void>;login:(email:string,password:string)=>Promise<User>;adminLogin:(username:string,password:string)=>Promise<User>;register:(input:RegisterInput)=>Promise<void>;logout:()=>Promise<void>};
+type AuthValue={user:User|null;loading:boolean;refresh:()=>Promise<void>;login:(email:string,password:string)=>Promise<User>;adminLogin:(username:string,password:string)=>Promise<User>;register:(input:RegisterInput)=>Promise<User>;logout:()=>Promise<void>};
 const AuthContext=createContext<AuthValue|null>(null);
 export function AuthProvider({children}:{children:ReactNode}){
  const [user,setUser]=useState<User|null>(null);const [loading,setLoading]=useState(true);const authVersion=useRef(0);
@@ -29,7 +29,7 @@ export function AuthProvider({children}:{children:ReactNode}){
  },[]);
  const register=useCallback(async(input:RegisterInput)=>{
   authVersion.current++;
-  try{const result=await authService.register(input);setUser(result.user)}
+  try{const result=await authService.register(input);setUser(result.user);return result.user}
   finally{setLoading(false)}
  },[]);
  const logout=useCallback(async()=>{
