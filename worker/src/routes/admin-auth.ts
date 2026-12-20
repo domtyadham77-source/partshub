@@ -129,7 +129,7 @@ export async function handleAdminAuthRoute(request: Request, env: Env): Promise<
     await recordFailedAttempt(request, env, "admin-account-login");
     return fail(401, "INVALID_CREDENTIALS", "The username or password is incorrect.");
   }
-  const iterations = Number(row.password_iterations) || ITERATIONS;
+  const iterations = Number(row.password_iterations) || PBKDF2_ITERATIONS;
   const validHash = /^[a-f0-9]{32}$/i.test(String(row.password_salt || ""))
     && /^[a-f0-9]{64}$/i.test(String(row.password_hash || ""))
     && Number.isInteger(iterations) && iterations >= 100000 && iterations <= PBKDF2_ITERATIONS;
