@@ -112,7 +112,7 @@ export async function handleAuthRoute(request: Request, env: Env): Promise<Respo
     const row = await env.DB.prepare("SELECT * FROM users WHERE lower(email)=? AND role IN ('customer','merchant')").bind(email).first<any>();
     if (!row || row.status === "suspended") return fail(401, "INVALID_CREDENTIALS", "Email or password is incorrect.");
     let matches = false;
-    try { matches = await safeEqual(await passwordHash(password, row.password_salt, Number(row.password_iterations) || PASSWORD_ITERATIONS), row.password_hash); }
+    try { matches = await safeEqual(await hashPassword(password, row.password_salt, Number(row.password_iterations) || PBKDF2_ITERATIONS), row.password_hash); }
     catch { matches = false; }
     if (!matches) return fail(401, "INVALID_CREDENTIALS", "Email or password is incorrect.");
     const session = await createSessionStatement(row.id, env);
