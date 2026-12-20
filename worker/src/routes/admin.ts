@@ -13,20 +13,20 @@ function randomToken(bytes=32){const data=new Uint8Array(bytes);crypto.getRandom
 function publicProduct(row:any){return{id:row.id,name:row.name,category:row.category,fitment:row.fitment,sku:row.sku,description:row.description,pricePiasters:row.price_piasters,stockQuantity:row.stock_quantity,status:row.status,seller:row.store_name,imageUrl:row.image_id?"/api/images/"+row.image_id:null,createdAt:row.created_at};}
 async function createNotification(env:Env,userId:string,title:string,message:string,type:"info"|"success"|"warning"="info",createdBy:string|null=null){void createdBy;try{await env.DB.prepare("INSERT INTO notifications(id,user_id,created_by,title,message,type) VALUES(?,?,NULL,?,?,?)").bind(crypto.randomUUID(),userId,title,message,type).run();}catch{/* Notification failures must not block the primary action. */}}
 const requiredPermission=(path:string,method:string):string|null=>{
- if(path==="/api/admin/accounts"||path.startsWith("/api/admin/accounts/"))return "super_admin_only";
- if(path==="/api/admin/overview")return "dashboard.view";
- if(path==="/api/admin/users")return method==="GET"?"users.view":"users.manage";
- if(path==="/api/admin/orders")return "orders.view";
- if(path==="/api/admin/reports")return "reports.view";
- if(path==="/api/admin/notifications")return method==="GET"?"notifications.view":"notifications.send";
- if(path==="/api/admin/support")return method==="GET"?"support.view":"support.manage";
- if(path==="/api/admin/products")return method==="GET"?"products.view":"products.manage";
- if(path==="/api/admin/merchants")return method==="GET"?"merchants.view":"merchants.manage";
- if(path.startsWith("/api/admin/merchants/"))return "merchants.manage";
- if(path.startsWith("/api/admin/products/"))return "products.manage";
- if(path.startsWith("/api/admin/support/"))return "support.manage";
- if(path.startsWith("/api/admin/users/"))return "users.manage";
- if(path.startsWith("/api/admin/vehicle-catalog/"))return method==="GET"?"catalog.view":"catalog.manage";
+ if(path==="/api/admin/accounts"&&["GET","POST"].includes(method))return "super_admin_only";
+ if(/^\/api\/admin\/accounts\/[^/]+$/.test(path)&&method==="POST")return "super_admin_only";
+ if(path==="/api/admin/overview"&&method==="GET")return "dashboard.view";
+ if(path==="/api/admin/users"&&method==="GET")return "users.view";
+ if(/^\/api\/admin\/users\/[^/]+(?:\/password)?$/.test(path)&&method==="POST")return "users.manage";
+ if(path==="/api/admin/orders"&&method==="GET")return "orders.view";
+ if(path==="/api/admin/reports"&&method==="GET")return "reports.view";
+ if(path==="/api/admin/notifications")return method==="GET"?"notifications.view":method==="POST"?"notifications.send":null;
+ if(path==="/api/admin/support")return method==="GET"?"support.view":null;
+ if(/^\/api\/admin\/support\/[^/]+$/.test(path)&&method==="POST")return "support.manage";
+ if(path==="/api/admin/products"&&method==="GET")return "products.view";
+ if(/^\/api\/admin\/products\/[^/]+\/status$/.test(path)&&method==="POST")return "products.manage";
+ if(path==="/api/admin/merchants"&&method==="GET")return "merchants.view";
+ if(/^\/api\/admin\/merchants\/[^/]+\/status$/.test(path)&&method==="POST")return "merchants.manage";
  return null;
 };
 export function matchesAdminRoute(path:string,method:string){return path.startsWith("/api/admin/")&&(method==="GET"||method==="POST");}
