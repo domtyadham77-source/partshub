@@ -10,4 +10,19 @@ export const adminService={
  users:(q="")=>apiRequest<{items:Array<{id:string;full_name:string;email:string;phone:string|null;role:string;status:string;created_at:string}>}>(`/admin/users?q=${encodeURIComponent(q)}`),
  setUserStatus:(id:string,status:"active"|"suspended")=>apiRequest<{success:true;status:string}>(`/admin/users/${encodeURIComponent(id)}`,{method:"POST",body:{status}}),
  orders:(status="")=>apiRequest<{items:Array<{id:string;order_number:string;status:string;total_piasters:number;created_at:string;customer_name:string;store_name:string}>}>(`/admin/orders?status=${encodeURIComponent(status)}`),
+ categories:()=>apiRequest<{items:Array<{id:string;nameAr:string;nameEn:string;slug:string;appliesTo:string}>}>("/categories"),
+ createCategory:(input:{nameAr:string;nameEn:string;slug:string;appliesTo:string})=>apiRequest<{success:true;id:string}>("/admin/product-categories",{method:"POST",body:input}),
+ updateCategory:(id:string,input:Record<string,unknown>)=>apiRequest<{success:true}>("/admin/product-categories/"+encodeURIComponent(id),{method:"PATCH",body:input}),
+ disableCategory:(id:string)=>apiRequest<{success:true}>("/admin/product-categories/"+encodeURIComponent(id),{method:"DELETE"}),
+ createSubcategory:(input:{categoryId:string;nameAr:string;nameEn:string;slug:string})=>apiRequest<{success:true;id:string}>("/admin/product-subcategories",{method:"POST",body:input}),
+ updateSubcategory:(id:string,input:Record<string,unknown>)=>apiRequest<{success:true}>("/admin/product-subcategories/"+encodeURIComponent(id),{method:"PATCH",body:input}),
+ disableSubcategory:(id:string)=>apiRequest<{success:true}>("/admin/product-subcategories/"+encodeURIComponent(id),{method:"DELETE"}),
+};
+
+export type AdminPermission="dashboard.view"|"users.view"|"users.manage"|"orders.view"|"reports.view"|"notifications.view"|"notifications.send"|"support.view"|"support.manage"|"products.view"|"products.manage"|"merchants.view"|"merchants.manage"|"catalog.view"|"catalog.manage";
+export type AdminAccount={id:string;username:string;full_name:string;role:"super_admin"|"admin";status:"active"|"disabled";created_at:string;last_login_at:string|null;permissions:AdminPermission[]};
+export const administratorService={
+ list:()=>apiRequest<{items:AdminAccount[];availablePermissions:AdminPermission[]}>("/admin/accounts"),
+ create:(input:{username:string;fullName:string;password:string;permissions:AdminPermission[]})=>apiRequest<{id:string;username:string;fullName:string;role:"admin";status:"active";permissions:AdminPermission[]}>("/admin/accounts",{method:"POST",body:input}),
+ update:(id:string,input:{fullName?:string;status?:"active"|"disabled";password?:string;permissions?:AdminPermission[]})=>apiRequest<{success:true;id:string}>(`/admin/accounts/${encodeURIComponent(id)}`,{method:"POST",body:input}),
 };

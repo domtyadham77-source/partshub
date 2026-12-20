@@ -5,6 +5,17 @@ export type Product = {
   name: string;
   category: ProductCategory;
   fitment: string;
+  categoryId?: string;
+  subcategoryId?: string;
+  oemPartNumber?: string;
+  weightGrams?: number;
+  lengthMm?: number;
+  widthMm?: number;
+  heightMm?: number;
+  fitmentType?: "vehicle_specific"|"universal"|"not_applicable";
+  generationId?: string;
+  engineVariantId?: string;
+  vehicleFitments?: Array<{generationId:string;makeName:string;modelName:string;generationName:string;generationYearFrom:number;generationYearTo:number;engineName:string|null;engineCc:number|null;verificationStatus:"confirmed"|"unverified"|"incompatible"}>;
   price: number;
   seller: string;
   rating?: number;

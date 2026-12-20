@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "./AuthContext";
 import { NotificationProvider, useNotifications } from "./NotificationContext";
 
-vi.mock("../services/auth", () => ({ authService: { me: vi.fn() } }));
+vi.mock("../services/auth", () => ({ authService: { me: vi.fn(), adminMe: vi.fn() } }));
 vi.mock("../services/notifications", () => ({
   notificationsService: { list: vi.fn(), markRead: vi.fn() },
 }));
@@ -34,6 +34,7 @@ describe("NotificationProvider", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(authService.me).mockResolvedValue({ user });
+    vi.mocked(authService.adminMe).mockResolvedValue({ user: null });
     vi.mocked(notificationsService.list).mockResolvedValue({ items });
   });
 

@@ -46,7 +46,7 @@ if(url.pathname==="/api/orders"&&request.method==="GET"){
   const segments=url.pathname.split("/").filter(Boolean),id=segments[2];
   if(segments.length===3&&request.method==="GET"){
    const order=await env.DB.prepare("SELECT o.id,o.order_number,o.status,o.subtotal_piasters,o.shipping_fee_piasters,o.total_piasters,o.payment_method,o.payment_status,o.recipient_name,o.recipient_phone,o.address_line,o.city,o.area,o.notes,o.created_at,o.updated_at,'Parts Hub' AS store_name FROM orders o WHERE o.id=? AND o.customer_id=?").bind(id,user.id).first<any>();if(!order)return fail(404,"ORDER_NOT_FOUND","Order was not found.");
-   const items=await env.DB.prepare("SELECT product_id,product_name,sku,unit_price_piasters,quantity,line_total_piasters FROM order_items WHERE order_id=?").bind(id).all<any>();return json({data:{order,items:items.results||[]}});
+   const items=await env.DB.prepare("SELECT product_id,product_name,unit_price_piasters,quantity,line_total_piasters FROM order_items WHERE order_id=?").bind(id).all<any>();return json({data:{order,items:items.results||[]}});
   }
   if(segments.length===4&&segments[3]==="cancel"&&request.method==="POST"){
    const result=await env.DB.prepare("UPDATE orders SET status='cancelled',updated_at=? WHERE id=? AND customer_id=? AND status='pending'").bind(new Date().toISOString(),id,user.id).run();
