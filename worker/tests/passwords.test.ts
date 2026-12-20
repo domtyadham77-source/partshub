@@ -7,6 +7,7 @@ describe("shared password policy", () => {
     expect(validateMarketplacePassword("short")).toBe(false);
     expect(validateMarketplacePassword("x".repeat(129))).toBe(false);
     expect(validateMarketplacePassword(null)).toBe(false);
+    expect(validateMarketplacePassword(["not", "a", "password"])).toBe(false);
   });
 
   it("requires a stronger configured administrator password", () => {
