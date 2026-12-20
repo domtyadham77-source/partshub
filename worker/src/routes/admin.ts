@@ -1,4 +1,6 @@
 import type { Env } from "../index";
+import { hashPassword, PBKDF2_ITERATIONS, validateAdminPassword, validateMarketplacePassword } from "../lib/passwords";
+import { revokeAllUserSessions } from "../services/authSessions";
 type User={id:string;fullName:string;username:string;role:"super_admin"|"admin";status:"active"|"disabled";permissions:string[]};
 type MerchantRow={id:string;user_id:string;store_name:string;description:string;contact_phone:string|null;status:string;business_type:string;city:string;area:string;address_line:string};
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
@@ -7,34 +9,31 @@ function cookieValue(request:Request){return request.headers.get("Cookie")?.spli
 async function digest(value:string){const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,"0")).join("");}
 async function readUser(request:Request,env:Env):Promise<User|null>{const token=cookieValue(request);if(!token)return null;const row=await env.DB.prepare("SELECT a.* FROM admin_sessions s JOIN admin_accounts a ON a.id=s.admin_account_id WHERE s.token_hash=? AND s.expires_at>? AND a.status='active'").bind(await digest(token),new Date().toISOString()).first<any>();if(!row)return null;const result=await env.DB.prepare("SELECT permission_key FROM admin_account_permissions WHERE admin_account_id=?").bind(row.id).all<{permission_key:string}>();return{id:row.id,fullName:row.full_name,username:row.username,role:row.role,status:row.status,permissions:row.role==="super_admin"?["*"]:(result.results||[]).map(item=>item.permission_key)};}
 const ADMIN_PERMISSION_KEYS=["dashboard.view","users.view","users.manage","orders.view","reports.view","notifications.view","notifications.send","support.view","support.manage","products.view","products.manage","merchants.view","merchants.manage","catalog.view","catalog.manage"] as const;
-function passwordHash(password:string,salt:string,iterations=310000):Promise<string>{
- return crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]).then(key=>crypto.subtle.deriveBits({name:"PBKDF2",salt:Uint8Array.from(salt.match(/.{2}/g)!.map(x=>parseInt(x,16))),iterations,hash:"SHA-256"},key,256)).then(bytes=>[...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,"0")).join(""));
-}
-function strongPassword(value:string){return value.length>=14&&value.length<=128&&/[a-z]/.test(value)&&/[A-Z]/.test(value)&&/[0-9]/.test(value)&&/[^A-Za-z0-9]/.test(value);}
 function randomToken(bytes=32){const data=new Uint8Array(bytes);crypto.getRandomValues(data);return [...data].map(b=>b.toString(16).padStart(2,"0")).join("");}
 function publicProduct(row:any){return{id:row.id,name:row.name,category:row.category,fitment:row.fitment,sku:row.sku,description:row.description,pricePiasters:row.price_piasters,stockQuantity:row.stock_quantity,status:row.status,seller:row.store_name,imageUrl:row.image_id?"/api/images/"+row.image_id:null,createdAt:row.created_at};}
 async function createNotification(env:Env,userId:string,title:string,message:string,type:"info"|"success"|"warning"="info",createdBy:string|null=null){void createdBy;try{await env.DB.prepare("INSERT INTO notifications(id,user_id,created_by,title,message,type) VALUES(?,?,NULL,?,?,?)").bind(crypto.randomUUID(),userId,title,message,type).run();}catch{/* Notification failures must not block the primary action. */}}
 const requiredPermission=(path:string,method:string):string|null=>{
- if(path==="/api/admin/overview")return "dashboard.view";
- if(path==="/api/admin/users")return method==="GET"?"users.view":"users.manage";
- if(path==="/api/admin/orders")return "orders.view";
- if(path==="/api/admin/reports")return "reports.view";
- if(path==="/api/admin/notifications")return method==="GET"?"notifications.view":"notifications.send";
- if(path==="/api/admin/support")return method==="GET"?"support.view":"support.manage";
- if(path==="/api/admin/products")return method==="GET"?"products.view":"products.manage";
- if(path==="/api/admin/merchants")return method==="GET"?"merchants.view":"merchants.manage";
- if(path.startsWith("/api/admin/merchants/"))return "merchants.manage";
- if(path.startsWith("/api/admin/products/"))return "products.manage";
- if(path.startsWith("/api/admin/support/"))return "support.manage";
- if(path.startsWith("/api/admin/users/"))return "users.manage";
- if(path.startsWith("/api/admin/vehicle-catalog/"))return method==="GET"?"catalog.view":"catalog.manage";
+ if(path==="/api/admin/accounts"&&["GET","POST"].includes(method))return "super_admin_only";
+ if(/^\/api\/admin\/accounts\/[^/]+$/.test(path)&&method==="POST")return "super_admin_only";
+ if(path==="/api/admin/overview"&&method==="GET")return "dashboard.view";
+ if(path==="/api/admin/users"&&method==="GET")return "users.view";
+ if(/^\/api\/admin\/users\/[^/]+(?:\/password)?$/.test(path)&&method==="POST")return "users.manage";
+ if(path==="/api/admin/orders"&&method==="GET")return "orders.view";
+ if(path==="/api/admin/reports"&&method==="GET")return "reports.view";
+ if(path==="/api/admin/notifications")return method==="GET"?"notifications.view":method==="POST"?"notifications.send":null;
+ if(path==="/api/admin/support")return method==="GET"?"support.view":null;
+ if(/^\/api\/admin\/support\/[^/]+$/.test(path)&&method==="POST")return "support.manage";
+ if(path==="/api/admin/products"&&method==="GET")return "products.view";
+ if(/^\/api\/admin\/products\/[^/]+\/status$/.test(path)&&method==="POST")return "products.manage";
+ if(path==="/api/admin/merchants"&&method==="GET")return "merchants.view";
+ if(/^\/api\/admin\/merchants\/[^/]+\/status$/.test(path)&&method==="POST")return "merchants.manage";
  return null;
 };
 export function matchesAdminRoute(path:string,method:string){return path.startsWith("/api/admin/")&&(method==="GET"||method==="POST");}
 export async function handleAdminRoute(request:Request,env:Env):Promise<Response|null>{const url=new URL(request.url);if(!matchesAdminRoute(url.pathname,request.method))return null;
 if(url.pathname.startsWith("/api/admin/")){
   const merchantParts=url.pathname.split("/").filter(Boolean);
-  const admin=await readUser(request,env);if(!admin)return fail(401,"UNAUTHENTICATED","Sign in to continue.");const permission=requiredPermission(url.pathname,request.method);if(admin.role!=="super_admin"&&permission&&!admin.permissions.includes(permission))return fail(403,"PERMISSION_DENIED","Your administrator account does not have permission to perform this action.");
+  const admin=await readUser(request,env);if(!admin)return fail(401,"UNAUTHENTICATED","Sign in to continue.");const permission=requiredPermission(url.pathname,request.method);if(!permission)return fail(403,"ADMIN_ROUTE_FORBIDDEN","This administrator endpoint is not explicitly permitted.");if(permission==="super_admin_only"&&admin.role!=="super_admin")return fail(403,"SUPER_ADMIN_ONLY","Only the Super Admin can manage administrator accounts.");if(permission!=="super_admin_only"&&admin.role!=="super_admin"&&!admin.permissions.includes(permission))return fail(403,"PERMISSION_DENIED","Your administrator account does not have permission to perform this action.");
   if(url.pathname==="/api/admin/accounts"&&admin.role!=="super_admin")return fail(403,"SUPER_ADMIN_ONLY","Only the Super Admin can manage administrator accounts.");
   if(url.pathname==="/api/admin/accounts"&&request.method==="GET"){
    const rows=await env.DB.prepare("SELECT id,username,full_name,role,status,created_at,last_login_at FROM admin_accounts ORDER BY created_at ASC").all<any>();
@@ -45,12 +44,12 @@ if(url.pathname.startsWith("/api/admin/")){
    let body:any;try{body=await request.json()}catch{return fail(400,"INVALID_JSON","Request body must be valid JSON.");}
    const username=String(body.username||"").trim(),fullName=String(body.fullName||"").trim(),password=typeof body.password==="string"?body.password:"";
    const permissions=Array.isArray(body.permissions)?[...new Set(body.permissions.filter((x:any)=>typeof x==="string"))] as string[]:[];
-   if(!/^[A-Za-z0-9._-]{3,40}$/.test(username)||fullName.length<2||fullName.length>100||!strongPassword(password)||permissions.some(x=>!(ADMIN_PERMISSION_KEYS as readonly string[]).includes(x)))return fail(422,"INVALID_ADMIN_ACCOUNT","Check the username, full name, strong password, and selected permissions.");
+   if(!/^[A-Za-z0-9._-]{3,40}$/.test(username)||fullName.length<2||fullName.length>100||!validateAdminPassword(password)||permissions.some(x=>!(ADMIN_PERMISSION_KEYS as readonly string[]).includes(x)))return fail(422,"INVALID_ADMIN_ACCOUNT","Check the username, full name, strong password, and selected permissions.");
    const allocation=await env.DB.prepare("UPDATE admin_account_sequence SET next_value=next_value+1 WHERE id=1 RETURNING next_value-1 AS allocated").first<{allocated:number}>();
    if(!allocation)return fail(503,"ADMIN_SEQUENCE_UNAVAILABLE","Administrator ID sequence is unavailable.");
-   const id="ADMIN_"+String(allocation.allocated).padStart(4,"0"),salt=randomToken(16),hash=await passwordHash(password,salt);
+   const id="ADMIN_"+String(allocation.allocated).padStart(4,"0"),salt=randomToken(16),hash=await hashPassword(password,salt);
    try{
-    const statements=[env.DB.prepare("INSERT INTO admin_accounts(id,username,full_name,role,status,password_hash,password_salt,password_iterations,created_by) VALUES(?,?,?,'admin','active',?,?,310000,?)").bind(id,username,fullName,hash,salt,admin.id),...permissions.map(permission=>env.DB.prepare("INSERT INTO admin_account_permissions(admin_account_id,permission_key) VALUES(?,?)").bind(id,permission))];
+    const statements=[env.DB.prepare("INSERT INTO admin_accounts(id,username,full_name,role,status,password_hash,password_salt,password_iterations,created_by) VALUES(?,?,?,'admin','active',?,?,?,?)").bind(id,username,fullName,hash,salt,PBKDF2_ITERATIONS,admin.id),...permissions.map(permission=>env.DB.prepare("INSERT INTO admin_account_permissions(admin_account_id,permission_key) VALUES(?,?)").bind(id,permission))];
     await env.DB.batch(statements);
    }catch{return fail(409,"ADMIN_ACCOUNT_CREATE_FAILED","The account could not be created. The username may already be in use.");}
    return json({data:{id,username,fullName,role:"admin",status:"active",permissions}},201);
@@ -63,7 +62,7 @@ if(url.pathname.startsWith("/api/admin/")){
    const updates:string[]=[],values:any[]=[];
    if(body.fullName!==undefined){const fullName=String(body.fullName).trim();if(fullName.length<2||fullName.length>100)return fail(422,"INVALID_FULL_NAME","Enter a valid full name.");updates.push("full_name=?");values.push(fullName);}
    if(body.status!==undefined){if(!["active","disabled"].includes(body.status))return fail(422,"INVALID_STATUS","Choose active or disabled.");updates.push("status=?");values.push(body.status);}
-   if(body.password!==undefined){const password=String(body.password);if(!strongPassword(password))return fail(422,"WEAK_PASSWORD","Use at least 14 characters with uppercase, lowercase, a number, and a symbol.");const salt=randomToken(16);updates.push("password_hash=?","password_salt=?","password_iterations=310000");values.push(await passwordHash(password,salt),salt);}
+   if(body.password!==undefined){const password=String(body.password);if(!validateAdminPassword(password))return fail(422,"WEAK_PASSWORD","Use at least 14 characters with uppercase, lowercase, a number, and a symbol.");const salt=randomToken(16);updates.push("password_hash=?","password_salt=?","password_iterations=?");values.push(await hashPassword(password,salt),salt,PBKDF2_ITERATIONS);}
    if(body.permissions!==undefined){if(!Array.isArray(body.permissions)||body.permissions.some((x:any)=>typeof x!=="string"||!(ADMIN_PERMISSION_KEYS as readonly string[]).includes(x)))return fail(422,"INVALID_PERMISSIONS","One or more permissions are invalid.");}
    if(updates.length){updates.push("updated_at=?");values.push(new Date().toISOString());values.push(id);await env.DB.prepare("UPDATE admin_accounts SET "+updates.join(",")+" WHERE id=?").bind(...values).run();}
    if(body.permissions!==undefined){const permissions=[...new Set(body.permissions)] as string[];const statements=[env.DB.prepare("DELETE FROM admin_account_permissions WHERE admin_account_id=?").bind(id),...permissions.map(permission=>env.DB.prepare("INSERT INTO admin_account_permissions(admin_account_id,permission_key) VALUES(?,?)").bind(id,permission))];await env.DB.batch(statements);}
@@ -90,6 +89,19 @@ if(url.pathname.startsWith("/api/admin/")){
    const status=url.searchParams.get("status")||"";let sql="SELECT o.*,u.full_name AS customer_name,m.store_name FROM orders o JOIN users u ON u.id=o.customer_id JOIN merchant_profiles m ON m.id=o.merchant_id";const values:string[]=[];
    if(status&&["pending","accepted","rejected","processing","shipped","delivered","cancelled"].includes(status)){sql+=" WHERE o.status=?";values.push(status);}
    sql+=" ORDER BY o.created_at DESC LIMIT 100";const result=await env.DB.prepare(sql).bind(...values).all<any>();return json({data:{items:result.results||[]}});
+  }
+  if(merchantParts.length===5&&merchantParts[0]==="api"&&merchantParts[1]==="admin"&&merchantParts[2]==="users"&&merchantParts[4]==="password"&&request.method==="POST"){
+   const id=merchantParts[3];let body:any;try{body=await request.json()}catch{return fail(400,"INVALID_JSON","Request body must be valid JSON.");}
+   const password=typeof body.password==="string"?body.password:"";
+   if(!validateMarketplacePassword(password))return fail(422,"WEAK_PASSWORD","Use a password between 10 and 128 characters.");
+   const target=await env.DB.prepare("SELECT id,role FROM users WHERE id=?").bind(id).first<any>();
+   if(!target)return fail(404,"USER_NOT_FOUND","User was not found.");
+   if(target.role==="admin")return fail(403,"ADMIN_PROTECTED","Administrator accounts cannot be changed here.");
+   const salt=randomToken(16),hash=await hashPassword(password,salt);
+   await env.DB.prepare("UPDATE users SET password_hash=?,password_salt=?,password_iterations=?,updated_at=? WHERE id=?")
+    .bind(hash,salt,PBKDF2_ITERATIONS,new Date().toISOString(),id).run();
+   await revokeAllUserSessions(env,id);
+   return json({data:{success:true,id,sessionsRevoked:true}});
   }
   if(merchantParts.length===4&&merchantParts[0]==="api"&&merchantParts[1]==="admin"&&merchantParts[2]==="users"&&request.method==="POST"){
    const id=merchantParts[3];let body:any;try{body=await request.json()}catch{return fail(400,"INVALID_JSON","Request body must be valid JSON.");}

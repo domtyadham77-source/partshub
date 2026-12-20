@@ -1,6 +1,5 @@
 import type { Env } from "../index";
-
-const PASSWORD_ITERATIONS = 310000;
+import { hashPassword, PBKDF2_ITERATIONS, validateMarketplacePassword } from "../lib/passwords";
 type PublicUser = {
   id: string; fullName: string; email: string; phone: string | null;
   role: "customer" | "merchant"; status: "active" | "pending" | "suspended"; createdAt: string;
@@ -14,11 +13,6 @@ function cookieValue(request: Request, name: string) {
 function hex(bytes: ArrayBuffer) { return [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, "0")).join(""); }
 function randomToken(bytes = 32) { const data = new Uint8Array(bytes); crypto.getRandomValues(data); return [...data].map(b => b.toString(16).padStart(2, "0")).join(""); }
 async function digest(value: string) { return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))); }
-async function passwordHash(password: string, salt: string, iterations = PASSWORD_ITERATIONS) {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: Uint8Array.from(salt.match(/.{2}/g)!.map(x => parseInt(x, 16))), iterations, hash: "SHA-256" }, key, 256);
-  return hex(bits);
-}
 async function safeEqual(left: string, right: string) {
   const [a, b] = await Promise.all([digest(left), digest(right)]);
   let difference = 0; for (let i = 0; i < a.length; i++) difference |= a.charCodeAt(i) ^ b.charCodeAt(i);
@@ -83,18 +77,18 @@ export async function handleAuthRoute(request: Request, env: Env): Promise<Respo
     if (fullName.length < 2 || fullName.length > 90 || !validEmail(email)
       || !["customer", "merchant"].includes(role)
       || !["parts_store", "garage", "maintenance_center", "motorcycle_workshop"].includes(businessType)
-      || password.length < 10 || password.length > 128) {
+      || !validateMarketplacePassword(password)) {
       return fail(422, "INVALID_REGISTRATION", "Check your name, email, account type, business type, and password (at least 10 characters).");
     }
     const existing = await env.DB.prepare("SELECT id FROM users WHERE lower(email)=?").bind(email).first();
     if (existing) return fail(409, "EMAIL_ALREADY_REGISTERED", "An account with this email already exists.");
 
-    const userId = crypto.randomUUID(), salt = randomToken(16), hash = await passwordHash(password, salt);
+    const userId = crypto.randomUUID(), salt = randomToken(16), hash = await hashPassword(password, salt);
     const merchantId = role === "merchant" ? crypto.randomUUID() : null;
     const session = await createSessionStatement(userId, env);
     const statements = [
       env.DB.prepare("INSERT INTO users(id,full_name,email,phone,role,status,password_hash,password_salt,password_iterations) VALUES(?,?,?,?,?,'active',?,?,?)")
-        .bind(userId, fullName, email, phone || null, role, hash, salt, PASSWORD_ITERATIONS),
+        .bind(userId, fullName, email, phone || null, role, hash, salt, PBKDF2_ITERATIONS),
       ...(merchantId ? [env.DB.prepare("INSERT INTO merchant_profiles(id,user_id,store_name,description,contact_phone,status,business_type) VALUES(?,?,?,'',?,'pending',?)")
         .bind(merchantId, userId, fullName, phone || null, businessType)] : []),
       session.statement
@@ -118,7 +112,7 @@ export async function handleAuthRoute(request: Request, env: Env): Promise<Respo
     const row = await env.DB.prepare("SELECT * FROM users WHERE lower(email)=? AND role IN ('customer','merchant')").bind(email).first<any>();
     if (!row || row.status === "suspended") return fail(401, "INVALID_CREDENTIALS", "Email or password is incorrect.");
     let matches = false;
-    try { matches = await safeEqual(await passwordHash(password, row.password_salt, Number(row.password_iterations) || PASSWORD_ITERATIONS), row.password_hash); }
+    try { matches = await safeEqual(await hashPassword(password, row.password_salt, Number(row.password_iterations) || PBKDF2_ITERATIONS), row.password_hash); }
     catch { matches = false; }
     if (!matches) return fail(401, "INVALID_CREDENTIALS", "Email or password is incorrect.");
     const session = await createSessionStatement(row.id, env);

@@ -82,7 +82,7 @@ export default function AppRouter() {
   <Route path="/merchant/orders" element={<RequireAuth roles={["merchant"]}><MerchantOrdersPage/></RequireAuth>}/>
   <Route path="/merchant/profile" element={<RequireAuth roles={["merchant"]}><MerchantProfilePage/></RequireAuth>}/>
   <Route path="/notifications" element={<RequireAuth><NotificationsPage/></RequireAuth>}/>
-  <Route path="/favorites" element={<FavoritesPage/>}/>
+  <Route path="/favorites" element={<RequireAuth><FavoritesPage/></RequireAuth>}/>
   <Route path="/cart" element={<RequireAuth><CartPage/></RequireAuth>}/>
   <Route path="/checkout" element={<RequireAuth><CheckoutPage/></RequireAuth>}/>
   <Route path="/orders" element={<RequireAuth><OrdersPage/></RequireAuth>}/>
