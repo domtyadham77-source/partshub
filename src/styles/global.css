@@ -131,3 +131,19 @@ html[dir="rtl"] .language-toggle{direction:rtl}
 .vehicle-coverage-note{font-size:10px;line-height:1.7;color:var(--muted);margin-top:24px}
 @media(max-width:850px){.make-card-grid,.make-card-grid-compact{grid-template-columns:repeat(3,minmax(0,1fr))}.vehicle-card-grid.model-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vehicle-card-grid.year-card-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:600px){.make-card-grid,.make-card-grid-compact{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.make-card-grid .vehicle-card{min-height:145px}.vehicle-card-grid.model-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.vehicle-card.model-card{min-height:160px}.vehicle-card-grid.year-card-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.vehicle-step{margin:25px 0}.vehicle-step-heading{align-items:start;flex-direction:column}.vehicle-step .vehicle-card-grid.engine-card-grid{grid-template-columns:1fr}.engine-choice{min-height:85px}.vehicle-card.model-card .vehicle-card-copy strong{font-size:13px}.vehicle-card.model-card .vehicle-card-copy em{font-size:8px}}
+
+
+/* Brand logo cards and admin user password reset controls */
+.make-card--logo .brand-logo-stage,.make-card--fallback .brand-logo-stage{position:absolute;inset:17px 16px 62px;z-index:1;display:grid;place-items:center;overflow:hidden;border-radius:13px;background:linear-gradient(145deg,#f7f7f7,#fff)}
+.make-card--logo .brand-logo-stage img{position:static;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;padding:9px;box-sizing:border-box;transition:transform .35s ease}
+.make-card--logo:hover .brand-logo-stage img{transform:scale(1.04)}
+.make-card--logo .vehicle-card-shade{background:linear-gradient(180deg,transparent 40%,#000b 100%)}
+.make-card--fallback .brand-logo-fallback{color:#252525;font-size:54px;font-weight:900;letter-spacing:-2px}
+.make-card .vehicle-card-copy{z-index:2}
+.make-card .vehicle-card-arrow{z-index:3}
+.admin-user-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.admin-user-reset{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:10px}
+.admin-user-reset input{flex:1 1 240px;min-width:0;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font:inherit;font-size:12px}
+.admin-user-reset button,.admin-user-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:11px;font-weight:700}
+.admin-user-reset button:disabled,.admin-user-actions button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:560px){.admin-user-actions{justify-content:flex-start}.admin-user-reset{align-items:stretch}.admin-user-reset button{flex:1 1 auto}}
