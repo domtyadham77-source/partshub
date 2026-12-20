@@ -26,6 +26,7 @@ export default function RegisterPage(){
   setBusy(true);
   try{
    const created=await register({fullName:fullName.trim(),email:email.trim().toLowerCase(),phone:phone.trim()||undefined,password,role,businessType});
+   if(created.role!=="customer"&&created.role!=="merchant")throw new Error("Unexpected account role returned by registration.");
    setCreatedRole(created.role);
   }catch(err){
    if(err instanceof ApiRequestError){
