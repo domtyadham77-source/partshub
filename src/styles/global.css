@@ -52,6 +52,13 @@ html[dir="rtl"] .language-toggle{direction:rtl}
 .vehicle-card-copy strong{font-size:15px;line-height:1.2}
 .vehicle-card-copy em{font-size:9px;font-style:normal;color:#e3e3e3;line-height:1.4}
 .vehicle-card-arrow{position:absolute;top:12px;right:12px;color:#fff;opacity:.9}
+.make-card--logo .brand-logo-stage,.make-card--fallback .brand-logo-stage{position:absolute;inset:17px 16px 62px;z-index:1;display:grid;place-items:center;overflow:hidden;border-radius:13px;background:linear-gradient(145deg,#f7f7f7,#fff)}
+.make-card--logo .brand-logo-stage img{position:static;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;padding:9px;box-sizing:border-box;transition:transform .35s ease}
+.make-card--logo:hover .brand-logo-stage img{transform:scale(1.04)}
+.make-card--logo .vehicle-card-shade{background:linear-gradient(180deg,transparent 40%,#000b 100%)}
+.make-card--fallback .brand-logo-fallback{color:#252525;font-size:54px;font-weight:900;letter-spacing:-2px}
+.make-card .vehicle-card-copy{z-index:2}
+.make-card .vehicle-card-arrow{z-index:3}
 .moto-feature{display:grid;grid-template-columns:.8fr 1.2fr;min-height:210px;margin-top:18px;overflow:hidden;border:1px solid var(--border);border-radius:17px;background:#191c1f}
 .moto-feature>div{padding:28px;align-self:center}
 .moto-feature h3{margin:10px 0;font-size:23px}
