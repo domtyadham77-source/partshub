@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { handleAdminRoute } from "../src/routes/admin";
-import { hashPassword, PBKDF2_ITERATIONS } from "../src/lib/passwords";
+import { PBKDF2_ITERATIONS } from "../src/lib/passwords";
 import { createMockD1Database } from "./helpers/mockBindings";
 
 const adminSession = [
